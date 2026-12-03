@@ -136,10 +136,10 @@
     </div>
     <div class="row">
       <select id="rpcPreset" title="Select Gno RPC">
+        <option value="https://rpc.onyx.testnets.gno.land">Onyx testnet (live deployment)</option>
         <option value="http://127.0.0.1:26657">Local gnodev (127.0.0.1:26657)</option>
-        <option value="https://rpc.latest.testnets.gno.land">Onyx Testnet (rpc.latest.testnets.gno.land)</option>
       </select>
-      <input id="rpcUrl" type="text" value="http://127.0.0.1:26657" size="30" aria-label="Gno RPC URL" />
+      <input id="rpcUrl" type="text" value="https://rpc.onyx.testnets.gno.land" size="30" aria-label="Gno RPC URL" />
       <button id="connectAdenaBtn" class="primary">Connect Adena</button>
       <span id="walletBadge" style="font-size:0.84rem;color:var(--muted)">Wallet: disconnected</span>
     </div>
@@ -376,6 +376,10 @@
         cells[4].textContent = short(parsed.black);
         cells[5].textContent = short(parsed.white);
 
+        // Only an open challenge can be accepted.
+        const status = parsed.status || (statusMatch ? statusMatch[1] : "");
+        $("acceptBtn").style.display = /open/i.test(status) && !parsed.result ? "" : "none";
+
         $("boardHint").textContent = `Loaded ${currentSize}x${currentSize} Game #${gameId}. Click an intersection to play.`;
       } catch (err) {
         $("boardHint").textContent = "Query error: " + err.message;
@@ -418,7 +422,7 @@
       const rpc = $("rpcUrl").value.replace(/\/+$/, "");
       const caller = walletAddr || "<YOUR_GNO_KEY_OR_ADDR>";
       const argFlags = args.map((a) => `-args ${JSON.stringify(String(a))}`).join(" ");
-      const cli = `gnokey maketx call -pkgpath "${REALM}" -func "${fn}" ${argFlags} -gas-fee 1000000ugnot -gas-wanted 50000000 -chainid dev -remote "${rpc}" -broadcast ${caller}`;
+      const cli = `gnokey maketx call -pkgpath "${REALM}" -func "${fn}" ${argFlags} -gas-fee 1000000ugnot -gas-wanted 80000000 -chainid ${/127\.0\.0\.1|localhost/.test(rpc) ? "dev" : "onyx-1"} -remote "${rpc}" -broadcast ${caller}`;
       $("cliOutput").textContent = cli;
 
       if (!window.adena || !walletAddr) {

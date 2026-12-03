@@ -22,7 +22,7 @@ Online Go servers go down, lose archives, and shut off ratings when hosting stop
   - Explorer: [gnoscan realm page](https://gnoscan.io/realms/details?path=gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen&chainId=onyx-1)
   - **Played on-chain:** 8 games (full game with dead-stone agreement and area scoring, capture and resignation, block-clock timeout, dispute and resume, a live 19x19 correspondence game left open on purpose) and a complete 3-player round-robin cup, each step a real transaction. Every game and its final transaction: [`docs/TESTNET.md`](docs/TESTNET.md).
 
-- **Try it:** open the live lobby above, or watch game #5, the open 19x19 correspondence match: [`:game/5`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/5).
+- **Try it:** open the live lobby above; watch game #5, a 19x19 correspondence match in progress ([`:game/5`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/5)); or accept game #9, an open 9x9 challenge, from any Adena account on `onyx-1` ([`:game/9`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/9)). [`web/index.html`](web/index.html) connects to the testnet by default.
 - **Run locally (`gnodev` + `gnoweb`):**
   ```sh
   gnodev local ./p/goban ./r/tengen ./r/daily ./r/cup

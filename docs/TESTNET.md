@@ -31,6 +31,7 @@ All moves are real `onyx-1` transactions between three test accounts: deployer `
 | [#6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/6) | 9x9 | Cup round 1: player 2 vs player 3, White resigns | **B+R** | 6 | [Resign @ 1595599](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=B389105F787784A3477D41669D8B9CDB4D9C78C0C75DA7BC20C8E41E1D576C9A) |
 | [#7](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/7) | 9x9 | Cup round 2: player 2 vs deployer, Black resigns | **W+R** | 7 | [Resign @ 1595609](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=1DE12ABADC4969DFA4A259AE19D3FB75A4907D6E976992A785799450E6E6A5FA) |
 | [#8](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/8) | 9x9 | Cup round 3: deployer vs player 3, two passes, scored on-chain | **W+7.5** | 12 | [ConfirmDeadStones @ 1595626](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=BDBA548F6CD005AC93104DF439465719EAE5123871D20E983CA4114215457498) |
+| [#9](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/9) | 9x9 | Open 9x9 correspondence challenge (3 days per move, colors by lot): any account can accept it | **Open** | 1 | [CreateCorrespondenceChallenge @ 1595694](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=A2953D5645ECFE9A9629A17B5D9E91EF747478878E3CCE0F437C16AB04C58BB7) |
 
 ## Tournament
 
@@ -46,7 +47,7 @@ All moves are real `onyx-1` transactions between three test accounts: deployer `
 
 - `PlayMove` in game #1 grew from `11,454,977` gas (move 1) to `16,362,613` gas (move 20) as the stored game record grows.
 - Final `ConfirmDeadStones` with Chinese scoring and Elo update: `15,549,691` gas.
-- Total: 99 transactions, each `0.1` GNOT fee at `1ugnot/1000gas`.
+- Total: 100 transactions, each `0.1` GNOT fee at `1ugnot/1000gas`.
 
 ## Reproduce
 
