@@ -5,7 +5,6 @@ package main
 import (
 	"bytes"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -38,8 +37,8 @@ type abciResponse struct {
 	Result struct {
 		Response struct {
 			ResponseBase struct {
-				Data  string `json:"Data"`
-				Error string `json:"Error"`
+				Data  string          `json:"Data"`
+				Error json.RawMessage `json:"Error"`
 			} `json:"ResponseBase"`
 		} `json:"response"`
 	} `json:"result"`
@@ -55,7 +54,7 @@ func abciQuery(rpcURL, path, payload string) (string, error) {
 		Method:  "abci_query",
 		Params: abciParams{
 			Path:   path,
-			Data:   hex.EncodeToString([]byte(payload)),
+			Data:   base64.StdEncoding.EncodeToString([]byte(payload)),
 			Height: "0",
 			Prove:  false,
 		},
@@ -81,8 +80,9 @@ func abciQuery(rpcURL, path, payload string) (string, error) {
 	if parsed.Error != nil {
 		return "", fmt.Errorf("rpc error: %s", parsed.Error.Message)
 	}
-	if parsed.Result.Response.ResponseBase.Error != "" {
-		return "", fmt.Errorf("abci error: %s", parsed.Result.Response.ResponseBase.Error)
+	errBytes := bytes.TrimSpace(parsed.Result.Response.ResponseBase.Error)
+	if len(errBytes) > 0 && string(errBytes) != "null" {
+		return "", fmt.Errorf("abci error: %s", string(errBytes))
 	}
 	decoded, err := base64.StdEncoding.DecodeString(parsed.Result.Response.ResponseBase.Data)
 	if err != nil {
@@ -332,8 +332,11 @@ func main() {
 		"-chainid", *chainID,
 		"-remote", *rpc,
 		"-broadcast",
-		*key,
 	)
+	if *password != "" {
+		args = append(args, "-insecure-password-stdin")
+	}
+	args = append(args, *key)
 
 	cmd := exec.Command(*gnokeyBin, args...)
 	if *password != "" {

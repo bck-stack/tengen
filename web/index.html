@@ -250,9 +250,11 @@
       $("rpcUrl").value = $("rpcPreset").value;
     });
 
-    function strToHex(str) {
+    function utf8ToB64(str) {
       const bytes = new TextEncoder().encode(str);
-      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
     }
 
     function b64ToUtf8(b64) {
@@ -269,7 +271,7 @@
         jsonrpc: "2.0",
         id: 1,
         method: "abci_query",
-        params: { path, data: strToHex(payload), height: "0", prove: false }
+        params: { path, data: utf8ToB64(payload), height: "0", prove: false }
       };
       const res = await fetch(url, {
         method: "POST",
@@ -281,7 +283,10 @@
       if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
       const resp = json.result && json.result.response;
       const base = resp && (resp.ResponseBase || resp);
-      if (base && base.Error) throw new Error(base.Error);
+      if (base && base.Error) {
+        const msg = typeof base.Error === "string" ? base.Error : (base.ResponseBase ? JSON.stringify(base.Error) : JSON.stringify(base.Error));
+        throw new Error(msg);
+      }
       return b64ToUtf8(base && base.Data ? base.Data : "");
     }
 
@@ -296,31 +301,51 @@
     }
 
     function parseGameFields(rawEval) {
-      const getField = (name) => {
-        const re = new RegExp('"' + name + '"[\\s\\S]*?"?([A-Za-z0-9_+.-]*)"?\\s*[,}]');
-        return rawEval;
+      // vm/qeval prints struct fields positionally:
+      // 0:ID 1:Creator 2:Opponent 3:Black 4:White 5:ColorPref 6:Size 7:KomiTenths
+      // 8:TimeMode 9:TimeoutBlocks 10:TimeoutSeconds 11:LastMoveUnix 12:Status 13:Turn
+      // 14:MoveCount 15:BlackCaptures 16:WhiteCaptures ... 21:Result
+      const bodyMatch = rawEval.match(/^\(struct\{([\s\S]*)\}\s+[^\s)]+\)$/);
+      if (!bodyMatch) return { status: "", size: 9, turn: "", moves: 0, bCap: 0, wCap: 0, black: "", white: "", result: "", timeMode: "" };
+      const fields = [];
+      let depth = 0, curStart = 0, inStr = false, esc = false;
+      const body = bodyMatch[1];
+      for (let i = 0; i < body.length; i++) {
+        const ch = body[i];
+        if (esc) { esc = false; continue; }
+        if (ch === "\\") { esc = true; continue; }
+        if (ch === '"') { inStr = !inStr; continue; }
+        if (inStr) continue;
+        if (ch === "(" || ch === "{") depth++;
+        else if (ch === ")" || ch === "}") depth--;
+        else if (ch === "," && depth === 0) {
+          fields.push(body.slice(curStart, i).trim());
+          curStart = i + 1;
+        }
+      }
+      fields.push(body.slice(curStart).trim());
+
+      const readStr = (idx) => {
+        const tok = fields[idx] || "";
+        const m = tok.match(/^\("([\s\S]*)"\s+[^\s)]+\)$/);
+        return m ? m[1] : "";
       };
-      const strField = (k) => {
-        const r = new RegExp(k + '\\s*[:=]?\\s*\\("([^"]*)"\\s+string\\)|' + k + ':"([^"]*)"');
-        const m = rawEval.match(r);
-        return m ? (m[1] ?? m[2] ?? "") : "";
-      };
-      const numField = (k) => {
-        const r = new RegExp(k + '\\s*[:=]?\\s*\\((-?\\d+)\\s+(?:int|int64|uint64)\\)');
-        const m = rawEval.match(r);
-        return m ? parseInt(m[1], 10) : null;
+      const readInt = (idx, def = 0) => {
+        const tok = fields[idx] || "";
+        const m = tok.match(/^\((-?\d+)\s+[^\s)]+\)$/);
+        return m ? parseInt(m[1], 10) : def;
       };
       return {
-        status: strField("Status"),
-        size: numField("Size") || 9,
-        turn: strField("Turn"),
-        moves: numField("MoveCount") ?? 0,
-        bCap: numField("BlackCaptures") ?? 0,
-        wCap: numField("WhiteCaptures") ?? 0,
-        black: strField("Black"),
-        white: strField("White"),
-        result: strField("Result"),
-        timeMode: strField("TimeMode")
+        status: readStr(12),
+        size: readInt(6, 9),
+        turn: readStr(13),
+        moves: readInt(14, 0),
+        bCap: readInt(15, 0),
+        wCap: readInt(16, 0),
+        black: readStr(3),
+        white: readStr(4),
+        result: readStr(21),
+        timeMode: readStr(8)
       };
     }
 
