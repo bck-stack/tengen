@@ -325,7 +325,12 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 		res.Write(deadForm.String() + "\n\n")
 		res.Write(gnoButton(RealmLink.Call("ConfirmDeadStones", "gameID", idStr), "Confirm Dead Stones", "success") + " ")
 		res.Write(gnoButton(RealmLink.Call("DisputeDeadStones", "gameID", idStr), "Dispute & Resume", "warning outline") + " ")
-		res.Write(gnoButton(RealmLink.Call("Resign", "gameID", idStr), "Resign", "caution outline") + "\n\n")
+		res.Write(gnoButton(RealmLink.Call("Resign", "gameID", idStr), "Resign", "caution outline") + " ")
+		if clockExpired {
+			res.Write(gnoButton(RealmLink.Call("ClaimTimeout", "gameID", idStr), "Claim Timeout", "warning"))
+		}
+		res.Write("\n\n")
+		res.Write("*The scoring clock started at the second pass; marking stones does not reset it. If it runs out and exactly one player has confirmed the current marking, that player wins on time; otherwise the board is scored as it stands, with no stone removed.*\n\n")
 
 	case StatusFinished:
 		res.Write(md.H3("Result Breakdown"))

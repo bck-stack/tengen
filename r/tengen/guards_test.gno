@@ -1,6 +1,7 @@
 package tengen
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -199,4 +200,22 @@ func TestRenderEscapesUnknownPaths(t *testing.T) {
 	out := Render("nope/[x](javascript:alert(1))")
 	uassert.True(t, strings.Contains(out, "Unknown path"), out)
 	uassert.False(t, strings.Contains(out, "](javascript:"), out)
+}
+
+func TestScoringPageExplainsTheClockAndOffersTimeoutWhenDue(cur realm, t *testing.T) {
+	resetRealm()
+	alice, bob, _ := testAddrs()
+	gid := startGame(cur, 75, 5)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Pass(cross(cur), gid)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Pass(cross(cur), gid)
+
+	page := Render("game/" + strconv.FormatUint(gid, 10))
+	uassert.True(t, strings.Contains(page, "marking stones does not reset it"), page)
+	uassert.False(t, strings.Contains(page, "Claim Timeout"), "not due yet")
+
+	testing.SkipHeights(6)
+	page = Render("game/" + strconv.FormatUint(gid, 10))
+	uassert.True(t, strings.Contains(page, "Claim Timeout"), "due after the scoring clock ran out")
 }
