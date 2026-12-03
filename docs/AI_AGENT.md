@@ -26,7 +26,7 @@ cd scripts/bot
 go run . -rpc http://127.0.0.1:26657 -game 1
 
 # Play a move on-chain as tengen_p2 (reads $GNO_KEY_PASSWORD from environment)
-go run . -rpc http://127.0.0.1:26657 -game 1 -key tengen_p2 -chainid dev -gnokey gnokey -broadcast
+go run . -rpc http://127.0.0.1:26657 -game 1 -key tengen_p2 -chainid dev -broadcast
 ```
 
 ## 3. MCP / LLM Agent Workflow (`gnomcp`)
