@@ -20,6 +20,7 @@ import (
 const (
 	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily"
 	gTengenPath = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
+	gCupPath    = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup"
 )
 
 // SolverStats tracks a player's daily tsumego streaks and solved puzzle set.
@@ -231,6 +232,7 @@ func renderNav() string {
 		md.Link("Archive (14)", gRealmPath+":archive"),
 		md.Link("Streak Leaderboard", gRealmPath+":streaks"),
 		md.Link("Play Matches (Tengen)", gTengenPath),
+		md.Link("Tournaments", gCupPath),
 	}, " · ") + "\n\n"
 }
 
