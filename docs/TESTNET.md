@@ -1,61 +1,62 @@
-# Testnet Deployment & Match Verification
+# Testnet Deployment & On-Chain Games
 
-## Target Network (Onyx / Test17)
-- **Chain ID:** `onyx-1`
-- **RPC Endpoint:** `https://rpc.latest.testnets.gno.land:443`
-- **Web UI (gnoweb):** `https://latest.testnets.gno.land`
-- **Explorer (gnoscan):** `https://gnoscan.io`
-- **Faucet:** `https://faucet.gno.land` (requires human reCAPTCHA verification)
+## Network
 
-## Package & Realm Paths
-- Pure package: `gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban`
-- Game realm: `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen`
-- Daily tsumego realm: `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily`
-- Tournaments realm: `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup`
+- **Chain:** Onyx testnet `onyx-1` (`v1.0.0-rc.0`), RPC `https://rpc.onyx.testnets.gno.land:443`
+- **Web UI (gnoweb):** https://onyx.testnets.gno.land
+- **Explorer:** [gnoscan](https://gnoscan.io/?chainId=onyx-1)
 
-## Deployment Commands
-Once `g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl` is funded via `https://faucet.gno.land`:
+## Packages (deployed 3 Dec 2026)
+
+| Package | Live page | Deploy block | Deploy tx |
+|---|---|---|---|
+| `p/goban` | [/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban) | 1595445 | [AD11957BBCBD…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=AD11957BBCBD681D1432F9F4E9F07A31EFAD42230E6912125E3A56EAF23A2E8C) |
+| `r/tengen` | [/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen) | 1595450 | [67D9720223AB…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=67D9720223ABEEDAAE86623930BC18A8F63F623FBBBFA433E92AB835BF8F038F) |
+| `r/tengen/daily` | [/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily) | 1595454 | [647BA7130A96…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=647BA7130A964DDEAE1C03108CEC5AB8C49DC5C3E9273474561BAAADC485400C) |
+| `r/tengen/cup` | [/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup) | 1595455 | [F36FB3E797C9…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=F36FB3E797C9927D2DDD9A612778C7711BCC3647C6227AF9E1D0290170138670) |
+
+Each package was simulated first (`gnokey maketx addpkg -simulate only`) and then broadcast; `p/goban` used `290M` gas including its test files (the 110 classic games).
+
+## Games played on-chain
+
+All moves are real `onyx-1` transactions between three test accounts: deployer `g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl`, player 2 `g138lcdzqvfz8t3tnp8qh953qqtv5p3v7n5aemql`, player 3 `g1st3jmvqadpnfw9k5q7gf7ggju758f0gulgj9h9`.
+
+| Game | Board | Scenario | Result | Transactions | Final transaction |
+|---|---|---|---|---|---|
+| [#1](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/1) | 9x9 | Full game: two walls, White invades at B5, two passes, B5 marked dead, both confirm, area scoring | **W+6.5** | 27 | [ConfirmDeadStones @ 1595506](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=5E8DABE82ACDF7909E96FED2288F2835D70BC5E29A96297334FD6C84C0303F16) |
+| [#2](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/2) | 9x9 | Corner capture (B1, A1, A2 takes A1), then White resigns | **B+R** | 6 | [Resign @ 1595517](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=589A96BB93672B689EC648570EF9A86B77AD786022B61006D8B134F9E01BD632) |
+| [#3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/3) | 9x9 | Block clock of 3 blocks: White never answers, Black claims the timeout | **B+Time** | 4 | [ClaimTimeout @ 1595535](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=21C8EB2996CADC3904952CE47238C005CDC4AEC564FD795B543F0A00ED73AD26) |
+| [#4](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/4) | 9x9 | Dead-stone dispute: Black's E5 marked dead, Black disputes, play resumes, both confirm | **W+7.5** | 14 | [ConfirmDeadStones @ 1595534](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=8976D5DE2A35C2C6878334FD2976CB5891F639F1B3763EFE3E5E59F3698DCF6D) |
+| [#5](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/5) | 19x19 | 19x19 correspondence, 3 days per move, 10 opening moves, left open on purpose | **Active, Black to move** | 12 | [PlayMove @ 1595551](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=FD85291E6FBDDDAB2731E2DD661513E2374C1B7B0E3B8E40AF98D0B505C3E511) |
+| [#6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/6) | 9x9 | Cup round 1: player 2 vs player 3, White resigns | **B+R** | 6 | [Resign @ 1595599](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=B389105F787784A3477D41669D8B9CDB4D9C78C0C75DA7BC20C8E41E1D576C9A) |
+| [#7](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/7) | 9x9 | Cup round 2: player 2 vs deployer, Black resigns | **W+R** | 7 | [Resign @ 1595609](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=1DE12ABADC4969DFA4A259AE19D3FB75A4907D6E976992A785799450E6E6A5FA) |
+| [#8](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/8) | 9x9 | Cup round 3: deployer vs player 3, two passes, scored on-chain | **W+7.5** | 12 | [ConfirmDeadStones @ 1595626](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=BDBA548F6CD005AC93104DF439465719EAE5123871D20E983CA4114215457498) |
+
+## Tournament
+
+- [Onyx Opening Cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup:cup/1): 3-player round-robin, 9x9, komi 7.5, 1 day per move. 10 cup transactions (create, join, start, link three games, record three results). Status **Completed**.
+- Each player beat one opponent and lost to the other, plus one bye: a three-way tie on points, SOS and wins, ranked by the final address-order tiebreak.
+- Final transaction: [RecordMatchResult @ 1595627](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=2F9E644E390B2C6750AF7CC49509176096357F5383C49EE281FBCB6832C63CE8)
+
+## Daily tsumego
+
+- Deployer solved the day's puzzle with `B9`: [SolveDaily @ 1595553](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=DCACE905DC429C548788A0497B375B0B1016E17BD30CE3CB8A185AFF3D0B1FD2), returned `true`.
+
+## Gas observed on testnet
+
+- `PlayMove` in game #1 grew from `11,454,977` gas (move 1) to `16,362,613` gas (move 20) as the stored game record grows.
+- Final `ConfirmDeadStones` with Chinese scoring and Elo update: `15,549,691` gas.
+- Total: 99 transactions, each `0.1` GNOT fee at `1ugnot/1000gas`.
+
+## Reproduce
 
 ```sh
-gnokey maketx addpkg \
-  -pkgpath "gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban" \
-  -pkgdir ./p/goban \
-  -gas-fee 1000000ugnot -gas-wanted 20000000 \
-  -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 tengen_deployer
+gnokey maketx addpkg -pkgpath gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban -pkgdir ./p/goban \
+  -gas-fee 400000ugnot -gas-wanted 320000000 -max-deposit 60000000ugnot \
+  -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <key>
+# then r/tengen, r/tengen/daily, r/tengen/cup with -pkgdir ./r/tengen, ./r/daily, ./r/cup
 
-gnokey maketx addpkg \
-  -pkgpath "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen" \
-  -pkgdir ./r/tengen \
-  -gas-fee 1000000ugnot -gas-wanted 25000000 \
-  -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 tengen_deployer
-
-gnokey maketx addpkg \
-  -pkgpath "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily" \
-  -pkgdir ./r/daily \
-  -gas-fee 1000000ugnot -gas-wanted 25000000 \
-  -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 tengen_deployer
-
-gnokey maketx addpkg \
-  -pkgpath "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup" \
-  -pkgdir ./r/cup \
-  -gas-fee 1000000ugnot -gas-wanted 25000000 \
-  -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 tengen_deployer
+gnokey maketx call -pkgpath gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen -func PlayMove -args 5 -args Q16 \
+  -gas-fee 100000ugnot -gas-wanted 80000000 -broadcast -chainid onyx-1 \
+  -remote https://rpc.onyx.testnets.gno.land:443 <key>
 ```
-
-## Status
-- **Onyx testnet (`onyx-1`):** Pending human faucet funding at `https://faucet.gno.land` (Google reCAPTCHA protected; deployer `g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl` and player 2 `g138lcdzqvfz8t3tnp8qh953qqtv5p3v7n5aemql` currently have `0 ugnot`).
-- **Local `gnodev` chain (`dev`):** All packages deployed and verified across 93+ blocks with 5 complete two-account matches (`tengen_deployer` vs `tengen_p2`) and daily tsumego solves.
-
-## Verified 5-Game Match Suite (`gnodev` Local Chain)
-
-| Game | Size | Scenario | Result | Finalizing Tx Hash (Local `dev`) | Finalizing Gas Used |
-|---|---|---|---|---|---|
-| #1 | 19x19 | Full game with dead-stone marking & Chinese area score | `W+6.5` | `xaUIvZIMMRjPuAas7nINSvZENJJdtVad0YNVnIva6sE=` | `47,635,752` |
-| #2 | 9x9 | Corner capture (`B1`, `A1`, `A2`) & Chinese area score | `W+4.5` | `0TFvPrOOgWUHlAQqT3GodQHq078OG+B+q+oItRQJ9IA=` | `16,969,602` |
-| #3 | 9x9 | Resignation (`Resign`) | `W+R` | `liNj91jA2oXBxnCyM5y9WxkqbyKBm0+Uanbkd0gBvyc=` | `10,952,928` |
-| #4 | 9x9 | Dead-stone dispute (`DisputeDeadStones`), resume play & score | `W+6.5` | `gNLF880qhUhoALi08duochbvd1Y8w2S1Tr+Fd4DMWqg=` | `17,181,903` |
-| #5 | 9x9 | Block timeout expiration & `ClaimTimeout` (`timeoutBlocks=2`) | `B+Time` | `JeN2i6jo1i/+GmZsLYcJcl/y1empoxw28e4rK0BmSM4=` | `11,350,281` |
-
-Post-match Elo ladder (`gnodev`):
-- `#1`: `g138lcdzqvfz8t3tnp8qh953qqtv5p3v7n5aemql` — **1535** (`4-1-0`)
-- `#2`: `g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl` — **1465** (`1-4-0`)
