@@ -11,6 +11,7 @@
 - Pure package: `gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban`
 - Game realm: `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen`
 - Daily tsumego realm: `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily`
+- Tournaments realm: `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup`
 
 ## Deployment Commands
 Once `g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl` is funded via `https://faucet.gno.land`:
@@ -31,6 +32,12 @@ gnokey maketx addpkg \
 gnokey maketx addpkg \
   -pkgpath "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily" \
   -pkgdir ./r/daily \
+  -gas-fee 1000000ugnot -gas-wanted 25000000 \
+  -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 tengen_deployer
+
+gnokey maketx addpkg \
+  -pkgpath "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup" \
+  -pkgdir ./r/cup \
   -gas-fee 1000000ugnot -gas-wanted 25000000 \
   -chainid onyx-1 -remote https://rpc.latest.testnets.gno.land:443 tengen_deployer
 ```
