@@ -58,8 +58,7 @@ func TestSolveDailyStreakAndDuplicateGuard(cur realm, t *testing.T) {
 	p := GetTodayPuzzle()
 	testing.SetRealm(testing.NewUserRealm(alice))
 
-	// Wrong legal move returns false without consuming daily attempt.
-	// Pick a legal point other than p.Solution.
+	// Bob answers with a wrong legal move: false, and today's single answer is used up.
 	b, _, _ := goban.DecodeSGF(p.SGF)
 	wrong := ""
 	for _, m := range b.LegalMoves() {
@@ -69,10 +68,15 @@ func TestSolveDailyStreakAndDuplicateGuard(cur realm, t *testing.T) {
 			break
 		}
 	}
+	testing.SetRealm(testing.NewUserRealm(bob))
 	uassert.False(t, SolveDaily(cross(cur), wrong))
-	uassert.Equal(t, 0, GetStats(alice).TotalSolved)
+	uassert.Equal(t, 0, GetStats(bob).TotalSolved)
+	uassert.AbortsWithMessage(t, cur, "daily: already answered today's puzzle; a new one opens at 00:00 UTC", func() {
+		SolveDaily(cross(cur), p.Solution)
+	})
 
-	// Correct answer increments streak and total solved.
+	// Alice's correct answer increments streak and total solved.
+	testing.SetRealm(testing.NewUserRealm(alice))
 	uassert.True(t, SolveDaily(cross(cur), p.Solution))
 	st := GetStats(alice)
 	uassert.Equal(t, 1, st.CurrentStreak)
@@ -116,6 +120,53 @@ func TestSolveDailyStreakAndDuplicateGuard(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
 	uassert.True(t, SolveDaily(cross(cur), pDay4.Solution))
 	uassert.Equal(t, 1, GetStats(bob).CurrentStreak)
+}
+
+func TestWrongDailyAnswerEndsStreakAndIllegalMovesDoNotCount(cur realm, t *testing.T) {
+	resetDailyState()
+	carol := testutils.TestAddress("carol")
+	testing.SetRealm(testing.NewUserRealm(carol))
+
+	p := GetTodayPuzzle()
+	uassert.True(t, SolveDaily(cross(cur), p.Solution))
+	uassert.Equal(t, 1, GetStats(carol).CurrentStreak)
+
+	ctx := testing.GetContext()
+	ctx.Time = ctx.Time.Add(24 * time.Hour)
+	ctx.Height += 17280
+	testing.SetContext(ctx)
+
+	p2 := GetTodayPuzzle()
+	b, _, _ := goban.DecodeSGF(p2.SGF)
+	// An occupied intersection is an illegal move: it aborts and the answer is not used.
+	occupied := ""
+	for y := 0; y < b.Size && occupied == ""; y++ {
+		for x := 0; x < b.Size; x++ {
+			if b.At(x, y) != goban.Empty {
+				occupied = goban.FormatCoord(goban.Point{X: x, Y: y}, b.Size)
+				break
+			}
+		}
+	}
+	uassert.AbortsWithMessage(t, cur, "goban: intersection is already occupied", func() {
+		SolveDaily(cross(cur), occupied)
+	})
+	uassert.Equal(t, 1, GetStats(carol).CurrentStreak)
+
+	wrong := ""
+	for _, m := range b.LegalMoves() {
+		if c := goban.FormatCoord(m, b.Size); c != p2.Solution {
+			wrong = c
+			break
+		}
+	}
+	uassert.False(t, SolveDaily(cross(cur), wrong))
+	st := GetStats(carol)
+	uassert.Equal(t, 0, st.CurrentStreak)
+	uassert.Equal(t, 1, st.BestStreak)
+	uassert.AbortsWithMessage(t, cur, "daily: already answered today's puzzle; a new one opens at 00:00 UTC", func() {
+		SolveDaily(cross(cur), p2.Solution)
+	})
 }
 
 func TestSolveArchivePuzzleAndRenderRoutes(cur realm, t *testing.T) {

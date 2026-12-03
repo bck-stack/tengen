@@ -29,7 +29,8 @@ type SolverStats struct {
 	CurrentStreak int
 	BestStreak    int
 	TotalSolved   int
-	LastDailyDay  int64
+	LastDailyDay  int64 // last UTC day the daily puzzle was solved
+	LastAnswerDay int64 // last UTC day any daily answer was submitted
 	SolvedIDs     map[int]bool
 }
 
@@ -80,7 +81,9 @@ func GetTodayPuzzle() Puzzle {
 }
 
 // SolveDaily submits an answer coordinate (e.g. "B9") for today's daily puzzle.
-// Returns true if correct (and updates the caller's daily streak), false if incorrect.
+// Each address gets one answer per UTC day: a correct answer extends the streak, a
+// wrong one ends it. Illegal moves abort without using the day's answer.
+// Returns true if correct, false if incorrect.
 func SolveDaily(cur realm, coord string) bool {
 	caller := cur.Previous().Address()
 	today := TodayDay()
@@ -90,9 +93,14 @@ func SolveDaily(cur realm, coord string) bool {
 	if st.LastDailyDay == today {
 		panic("daily: already solved today's puzzle")
 	}
+	if st.LastAnswerDay == today {
+		panic("daily: already answered today's puzzle; a new one opens at 00:00 UTC")
+	}
 
 	ok := checkMoveOnPuzzle(p, coord)
+	st.LastAnswerDay = today
 	if !ok {
+		st.CurrentStreak = 0
 		chain.Emit(
 			"DailyAttempt",
 			"day", strconv.FormatInt(today, 10),
