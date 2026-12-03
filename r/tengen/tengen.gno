@@ -1,5 +1,5 @@
-// Package tengen implements on-chain Go (weiqi/baduk) matches, dead-stone
-// agreement, block-height timeout claims, Elo ratings, and a full gnoweb UI.
+// Package tengen implements on-chain correspondence and block-clock Go (weiqi/baduk)
+// matches, dead-stone agreement, timeout claims, Elo ratings, and a full gnoweb UI.
 package tengen
 
 import (
@@ -20,6 +20,7 @@ const (
 	realmPkgPath = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
 	gRealmPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
 	gDailyPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily"
+	gCupPath     = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup"
 )
 
 var (
@@ -37,11 +38,30 @@ func init() {
 	initRouter()
 }
 
-// CreateChallenge opens a new Go match challenge, either open to any opponent
-// or directed to a specific Gno address.
+// CreateChallenge opens a new block-timed Go match challenge, either open to
+// any opponent or directed to a specific Gno address.
 func CreateChallenge(cur realm, size int, komiTenths int, colorPref string, opponent string, timeoutBlocks int64) uint64 {
 	caller := cur.Previous().Address()
+	if timeoutBlocks <= 0 {
+		timeoutBlocks = DefaultTimeoutBlocks
+	}
+	return createChallengeInternal(caller, size, komiTenths, colorPref, opponent, TimeModeBlocks, timeoutBlocks, 0)
+}
 
+// CreateCorrespondenceChallenge opens a correspondence Go match challenge where
+// each move has a wall-clock deadline of daysPerMove days (1..30, default 3).
+func CreateCorrespondenceChallenge(cur realm, size int, komiTenths int, colorPref string, opponent string, daysPerMove int64) uint64 {
+	caller := cur.Previous().Address()
+	if daysPerMove <= 0 {
+		daysPerMove = DefaultDaysPerMove
+	}
+	if daysPerMove > 30 {
+		panic("tengen: daysPerMove must be between 1 and 30")
+	}
+	return createChallengeInternal(caller, size, komiTenths, colorPref, opponent, TimeModeDays, 0, daysPerMove*SecondsPerDay)
+}
+
+func createChallengeInternal(caller address, size int, komiTenths int, colorPref string, opponent string, timeMode string, timeoutBlocks int64, timeoutSeconds int64) uint64 {
 	if !goban.IsSupportedSize(size) {
 		panic("tengen: board size must be 9, 13, or 19")
 	}
@@ -69,10 +89,6 @@ func CreateChallenge(cur realm, size int, komiTenths int, colorPref string, oppo
 		}
 	}
 
-	if timeoutBlocks <= 0 {
-		timeoutBlocks = DefaultTimeoutBlocks
-	}
-
 	b, err := goban.NewBoard(size)
 	if err != nil {
 		panic(err.Error())
@@ -83,19 +99,21 @@ func CreateChallenge(cur realm, size int, komiTenths int, colorPref string, oppo
 	nowT := time.Now()
 
 	g := &Game{
-		ID:            id,
-		Creator:       caller,
-		Opponent:      oppAddr,
-		ColorPref:     pref,
-		Size:          size,
-		KomiTenths:    komiTenths,
-		TimeoutBlocks: timeoutBlocks,
-		Board:         b,
-		Status:        StatusOpen,
-		CreatedBlock:  nowH,
-		LastMoveBlock: nowH,
-		CreatedAt:     nowT,
-		LastMoveAt:    nowT,
+		ID:             id,
+		Creator:        caller,
+		Opponent:       oppAddr,
+		ColorPref:      pref,
+		Size:           size,
+		KomiTenths:     komiTenths,
+		TimeMode:       timeMode,
+		TimeoutBlocks:  timeoutBlocks,
+		TimeoutSeconds: timeoutSeconds,
+		Board:          b,
+		Status:         StatusOpen,
+		CreatedBlock:   nowH,
+		LastMoveBlock:  nowH,
+		CreatedAt:      nowT,
+		LastMoveAt:     nowT,
 	}
 	games.Set(id.String(), g)
 	ensurePlayer(caller)
@@ -106,6 +124,7 @@ func CreateChallenge(cur realm, size int, komiTenths int, colorPref string, oppo
 		"creator", caller.String(),
 		"size", strconv.Itoa(size),
 		"opponent", oppAddr.String(),
+		"timeMode", timeMode,
 	)
 	return uint64(id)
 }
@@ -372,16 +391,24 @@ func DisputeDeadStones(cur realm, gameID uint64) {
 	)
 }
 
-// ClaimTimeout ends a stalled active or scoring game after TimeoutBlocks have elapsed.
+// ClaimTimeout ends a stalled active or scoring game after its block or
+// correspondence-day clock has expired.
 func ClaimTimeout(cur realm, gameID uint64) {
 	_ = cur
 	g := mustGetGame(gameID)
 	if g.Status != StatusActive && g.Status != StatusScoring {
 		panic("tengen: game is not active or scoring")
 	}
-	elapsed := runtime.ChainHeight() - g.LastMoveBlock
-	if elapsed <= g.TimeoutBlocks {
-		panic("tengen: timeout has not expired yet")
+	if g.TimeMode == TimeModeDays {
+		elapsedSec := time.Now().Unix() - g.LastMoveAt.Unix()
+		if elapsedSec <= g.TimeoutSeconds {
+			panic("tengen: correspondence timeout has not expired yet")
+		}
+	} else {
+		elapsed := runtime.ChainHeight() - g.LastMoveBlock
+		if elapsed <= g.TimeoutBlocks {
+			panic("tengen: timeout has not expired yet")
+		}
 	}
 
 	if g.Status == StatusActive {
@@ -476,6 +503,10 @@ func GameCount() uint64 {
 // GetGame returns a read-only snapshot of game state.
 func GetGame(gameID uint64) GameView {
 	g := mustGetGame(gameID)
+	mode := g.TimeMode
+	if mode == "" {
+		mode = TimeModeBlocks
+	}
 	return GameView{
 		ID:              uint64(g.ID),
 		Creator:         g.Creator,
@@ -485,7 +516,10 @@ func GetGame(gameID uint64) GameView {
 		ColorPref:       g.ColorPref,
 		Size:            g.Size,
 		KomiTenths:      g.KomiTenths,
+		TimeMode:        mode,
 		TimeoutBlocks:   g.TimeoutBlocks,
+		TimeoutSeconds:  g.TimeoutSeconds,
+		LastMoveUnix:    g.LastMoveAt.Unix(),
 		Status:          g.Status.String(),
 		Turn:            g.Board.Turn.String(),
 		MoveCount:       g.Board.MoveCount(),

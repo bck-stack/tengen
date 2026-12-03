@@ -33,10 +33,14 @@ func (s GameStatus) String() string {
 }
 
 const (
-	DefaultTimeoutBlocks int64 = 1440 // ~2 hours at ~5s/block
-	DefaultRating        int   = 1500
-	MinRating            int   = 100
-	KFactor              int   = 32
+	DefaultTimeoutBlocks int64  = 1440 // ~2 hours at ~5s/block
+	DefaultDaysPerMove   int64  = 3
+	SecondsPerDay        int64  = 86400
+	TimeModeBlocks       string = "blocks"
+	TimeModeDays         string = "days"
+	DefaultRating        int    = 1500
+	MinRating            int    = 100
+	KFactor              int    = 32
 )
 
 // Game holds all on-chain state for a single match.
@@ -50,7 +54,9 @@ type Game struct {
 	ColorPref       string // "black", "white", or "auto"
 	Size            int
 	KomiTenths      int
+	TimeMode        string // "blocks" or "days"
 	TimeoutBlocks   int64
+	TimeoutSeconds  int64
 	Board           *goban.Board
 	Status          GameStatus
 	CreatedBlock    int64
@@ -85,7 +91,10 @@ type GameView struct {
 	ColorPref       string
 	Size            int
 	KomiTenths      int
+	TimeMode        string
 	TimeoutBlocks   int64
+	TimeoutSeconds  int64
+	LastMoveUnix    int64
 	Status          string
 	Turn            string
 	MoveCount       int

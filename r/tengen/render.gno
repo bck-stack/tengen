@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban"
 	"gno.land/p/jeronimoalbi/mdform/v0"
@@ -21,6 +22,8 @@ func initRouter() {
 	router.HandleFunc("sgf/{id}", renderSGF)
 	router.HandleFunc("svg/{id}", renderSVGPage)
 	router.HandleFunc("player/{addr}", renderPlayer)
+	router.HandleFunc("challenge", renderChallengeHome)
+	router.HandleFunc("challenge/{addr}", renderChallengePage)
 	router.HandleFunc("ladder", renderLadder)
 	router.SetNotFoundHandler(func(res *mux.ResponseWriter, req *mux.Request) {
 		res.Write(md.H1("Not Found"))
@@ -59,13 +62,50 @@ func renderNav() string {
 	return strings.Join([]string{
 		md.Link("Lobby", gRealmPath),
 		md.Link("Ladder", gRealmPath+":ladder"),
+		md.Link("Tournaments", gCupPath),
+		md.Link("Challenge Me", gRealmPath+":challenge"),
 		md.Link("Daily Tsumego", gDailyPath),
 	}, " · ") + "\n\n"
 }
 
+func formatClockRule(g *Game) string {
+	if g.TimeMode == TimeModeDays {
+		days := g.TimeoutSeconds / SecondsPerDay
+		if days <= 0 {
+			days = DefaultDaysPerMove
+		}
+		return strconv.FormatInt(days, 10) + "d/move"
+	}
+	return strconv.FormatInt(g.TimeoutBlocks, 10) + " blk"
+}
+
+func formatRemainingClock(g *Game) (string, bool) {
+	if g.TimeMode == TimeModeDays {
+		elapsed := time.Now().Unix() - g.LastMoveAt.Unix()
+		rem := g.TimeoutSeconds - elapsed
+		if rem < 0 {
+			overdueHours := (-rem) / 3600
+			if overdueHours == 0 {
+				overdueHours = 1
+			}
+			return "**TIMEOUT EXPIRED** (overdue by " + strconv.FormatInt(overdueHours, 10) + "h)", true
+		}
+		days := rem / SecondsPerDay
+		hours := (rem % SecondsPerDay) / 3600
+		return strconv.FormatInt(days, 10) + "d " + strconv.FormatInt(hours, 10) + "h left", false
+	}
+	nowH := runtime.ChainHeight()
+	elapsed := nowH - g.LastMoveBlock
+	remaining := g.TimeoutBlocks - elapsed
+	if remaining < 0 {
+		return "**TIMEOUT EXPIRED** (overdue by " + strconv.FormatInt(-remaining, 10) + " blocks)", true
+	}
+	return strconv.FormatInt(remaining, 10) + " blocks left", false
+}
+
 func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
-	res.Write(md.H1("Tengen — Go on Gno.land"))
-	res.Write("> *Go, in Go, on Gno.* Every move is a transaction, the chain is the referee, and the board renders itself in gnoweb.\n\n")
+	res.Write(md.H1("Tengen — Permanent Correspondence Go"))
+	res.Write("> *A Go game server that can never go offline.* Play correspondence matches over days or fast block-timed games; every stone, capture, ko, and Elo rating lives on Gno.land forever.\n\n")
 	res.Write(renderNav())
 
 	// Collect games by status (newest first).
@@ -86,13 +126,23 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 	})
 
 	res.Write("<gno-columns>\n")
-	res.Write(md.H3("How to Play in 60 Seconds"))
-	res.Write("- **1. Challenge:** Create a match below or click **Accept** on an open challenge.\n")
-	res.Write("- **2. Play:** Click an intersection (9x9) or submit a coordinate like `D4` / `Q16`.\n")
-	res.Write("- **3. Score:** Two consecutive passes enter dead-stone agreement; both confirm to compute Chinese area score on-chain.\n")
-	res.Write("- **4. Guarantees:** Illegal moves (suicide, ko, positional superko) are rejected; finished games and ratings are immutable; stalled games can always be claimed via timeout.\n\n")
+	res.Write(md.H3("Correspondence Challenge (Days/Move)"))
+	corrForm := mdform.New("exec", "CreateCorrespondenceChallenge")
+	corrForm.Select("size", "9", "description", "Board size (9, 13, or 19)", "selected", "true")
+	corrForm.Select("size", "13")
+	corrForm.Select("size", "19")
+	corrForm.Input("komiTenths", "type", "number", "value", "75", "description", "Komi in tenths (75 = 7.5 komi)")
+	corrForm.Select("colorPref", "auto", "description", "Your color", "selected", "true")
+	corrForm.Select("colorPref", "black")
+	corrForm.Select("colorPref", "white")
+	corrForm.Input("opponent", "placeholder", "Optional g1... opponent")
+	corrForm.Select("daysPerMove", "3", "description", "Correspondence clock (days per move)", "selected", "true")
+	corrForm.Select("daysPerMove", "1")
+	corrForm.Select("daysPerMove", "7")
+	corrForm.Select("daysPerMove", "14")
+	res.Write(corrForm.String() + "\n")
 	res.Write("<gno-columns-sep>\n")
-	res.Write(md.H3("Create a New Challenge"))
+	res.Write(md.H3("Quick Block-Clock Challenge"))
 	form := mdform.New("exec", "CreateChallenge")
 	form.Select("size", "9", "description", "Board size (9, 13, or 19)", "selected", "true")
 	form.Select("size", "13")
@@ -106,13 +156,15 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 	res.Write(form.String() + "\n")
 	res.Write("</gno-columns>\n\n")
 
+	res.Write("**Rules in 30s:** Two consecutive passes enter dead-stone agreement; both confirm to compute Chinese area score on-chain. Suicide, simple ko, and positional superko are rejected by `p/goban`, and stalled games can always be claimed on timeout.\n\n")
+
 	res.Write(md.HorizontalRule())
 	res.Write(md.H2("Open Challenges"))
 	if len(openGames) == 0 {
 		res.Write("_No open challenges right now. Create one above!_\n\n")
 	} else {
-		res.Write("| Game | Creator | Size | Komi | Color | Target | Action |\n")
-		res.Write("|---|---|---|---|---|---|---|\n")
+		res.Write("| Game | Creator | Size | Komi | Color | Clock | Target | Action |\n")
+		res.Write("|---|---|---|---|---|---|---|---|\n")
 		for _, g := range openGames {
 			idStr := strconv.FormatUint(uint64(g.ID), 10)
 			acceptURL := RealmLink.Call("AcceptChallenge", "gameID", idStr)
@@ -125,6 +177,7 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 				" | " + strconv.Itoa(g.Size) + "x" + strconv.Itoa(g.Size) +
 				" | " + goban.FormatTenths(g.KomiTenths) +
 				" | " + sanitize.InlineText(g.ColorPref) +
+				" | " + formatClockRule(g) +
 				" | " + target +
 				" | " + md.Link("Accept", acceptURL) + " |\n")
 		}
@@ -196,18 +249,12 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 	res.Write(renderNav())
 
 	// Player & clock summary.
-	nowH := runtime.ChainHeight()
-	elapsed := nowH - g.LastMoveBlock
-	remaining := g.TimeoutBlocks - elapsed
-	clockText := strconv.FormatInt(remaining, 10) + " blocks left"
-	if remaining < 0 {
-		clockText = "**TIMEOUT EXPIRED** (overdue by " + strconv.FormatInt(-remaining, 10) + " blocks)"
-	}
+	clockText, clockExpired := formatRemainingClock(g)
 
-	res.Write("| Seat | Player | Captures | Komi |\n")
-	res.Write("|---|---|---|---|\n")
-	res.Write("| **Black** | " + playerLink(g.Black) + " | " + strconv.Itoa(g.Board.BlackCaptures) + " | — |\n")
-	res.Write("| **White** | " + playerLink(g.White) + " | " + strconv.Itoa(g.Board.WhiteCaptures) + " | " + goban.FormatTenths(g.KomiTenths) + " |\n\n")
+	res.Write("| Seat | Player | Captures | Komi | Time Control |\n")
+	res.Write("|---|---|---|---|---|\n")
+	res.Write("| **Black** | " + playerLink(g.Black) + " | " + strconv.Itoa(g.Board.BlackCaptures) + " | — | " + formatClockRule(g) + " |\n")
+	res.Write("| **White** | " + playerLink(g.White) + " | " + strconv.Itoa(g.Board.WhiteCaptures) + " | " + goban.FormatTenths(g.KomiTenths) + " | " + formatClockRule(g) + " |\n\n")
 
 	if g.Status == StatusActive {
 		res.Write("**Turn:** " + g.Board.Turn.String() + " · **Moves:** " + strconv.Itoa(g.Board.MoveCount()) + " · **Clock:** " + clockText)
@@ -260,7 +307,7 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 		res.Write(moveForm.String() + "\n\n")
 		res.Write(gnoButton(RealmLink.Call("Pass", "gameID", idStr), "Pass Turn", "note") + " ")
 		res.Write(gnoButton(RealmLink.Call("Resign", "gameID", idStr), "Resign", "caution outline") + " ")
-		if remaining < 0 {
+		if clockExpired {
 			res.Write(gnoButton(RealmLink.Call("ClaimTimeout", "gameID", idStr), "Claim Timeout", "warning"))
 		}
 		res.Write("\n\n")
@@ -294,7 +341,7 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 
 	res.Write("**Share & Export:** " +
 		md.Link("Download SGF", gRealmPath+":sgf/"+idStr) + " · " +
-		md.Link("Position Card (SVG)", gRealmPath+":svg/"+idStr) + " · " +
+		md.Link("Shareable Position Card (SVG)", gRealmPath+":svg/"+idStr) + " · " +
 		md.Link("Permalink", gRealmPath+":game/"+idStr) + "\n")
 	res.Write("</gno-columns>\n\n")
 
@@ -404,10 +451,64 @@ func renderSVGPage(res *mux.ResponseWriter, req *mux.Request) {
 	if g.Score != nil {
 		opts.Territory = g.Score.TerritoryMap
 	}
-	res.Write(md.H1("Game #" + idStr + " — Position Snapshot"))
+	res.Write(md.H1("Tengen Position Card — Game #" + idStr))
 	res.Write(renderNav())
+
+	res.Write("| Match | Size | Komi | Moves | Captures (B/W) | Clock | Status |\n")
+	res.Write("|---|---|---|---|---|---|---|\n")
+	statusVal := g.Status.String() + " (" + g.Board.Turn.String() + " to play)"
+	if g.Status == StatusFinished {
+		statusVal = "**" + sanitize.InlineText(g.Result) + "**"
+	}
+	res.Write("| " + playerLink(g.Black) + " vs " + playerLink(g.White) +
+		" | " + strconv.Itoa(g.Size) + "x" + strconv.Itoa(g.Size) +
+		" | " + goban.FormatTenths(g.KomiTenths) +
+		" | " + strconv.Itoa(g.Board.MoveCount()) +
+		" | " + strconv.Itoa(g.Board.BlackCaptures) + "/" + strconv.Itoa(g.Board.WhiteCaptures) +
+		" | " + formatClockRule(g) +
+		" | " + statusVal + " |\n\n")
+
 	res.Write(goban.RenderSVGMarkdown(g.Board, "Tengen Game #"+idStr, opts) + "\n\n")
-	res.Write(md.Link("Open Interactive Match →", gRealmPath+":game/"+idStr) + " · " + md.Link("SGF", gRealmPath+":sgf/"+idStr) + "\n")
+	res.Write(md.Link("Open Interactive Match →", gRealmPath+":game/"+idStr) + " · " +
+		md.Link("Download SGF", gRealmPath+":sgf/"+idStr) + "\n\n")
+	res.Write("### Share This Position\n")
+	res.Write("- **Card Path:** `" + gRealmPath + ":svg/" + idStr + "`\n")
+	res.Write("- **Match Path:** `" + gRealmPath + ":game/" + idStr + "`\n")
+}
+
+func renderChallengeHome(res *mux.ResponseWriter, _ *mux.Request) {
+	res.Write(md.H1("Challenge Me on Tengen"))
+	res.Write(renderNav())
+	res.Write("Every player on Gno.land has a permanent challenge page at `" + gRealmPath + ":challenge/<g1-address>`.\n\n")
+	res.Write("Share that link in chat, Discord, or social bios so anyone can start a correspondence or block-timed match against you in one click.\n\n")
+	res.Write(md.Link("Browse Lobby & Open Challenges →", gRealmPath) + "\n")
+}
+
+func renderChallengePage(res *mux.ResponseWriter, req *mux.Request) {
+	rawAddr := req.GetVar("addr")
+	addr := address(rawAddr)
+	if !addr.IsValid() {
+		res.Write(md.H1("Invalid Challenge Address"))
+		res.Write(md.Link("Back to Lobby", gRealmPath))
+		return
+	}
+
+	pv := GetPlayer(addr)
+	res.Write(md.H1("Challenge " + shortAddr(addr) + " to Go"))
+	res.Write(renderNav())
+	res.Write("**Player:** `" + addr.String() + "`  \n")
+	res.Write("**Rating:** " + strconv.Itoa(pv.Rating) + " Elo · **Record:** " +
+		strconv.Itoa(pv.Wins) + "W – " + strconv.Itoa(pv.Losses) + "L – " + strconv.Itoa(pv.Draws) + "D\n\n")
+
+	corr9URL := RealmLink.Call("CreateCorrespondenceChallenge", "size", "9", "komiTenths", "75", "colorPref", "auto", "opponent", addr.String(), "daysPerMove", "3")
+	corr19URL := RealmLink.Call("CreateCorrespondenceChallenge", "size", "19", "komiTenths", "75", "colorPref", "auto", "opponent", addr.String(), "daysPerMove", "7")
+	fast9URL := RealmLink.Call("CreateChallenge", "size", "9", "komiTenths", "75", "colorPref", "auto", "opponent", addr.String(), "timeoutBlocks", "1440")
+
+	res.Write(gnoButton(corr9URL, "Challenge 9x9 (3 days/move)", "note") + " ")
+	res.Write(gnoButton(corr19URL, "Challenge 19x19 (7 days/move)", "note") + " ")
+	res.Write(gnoButton(fast9URL, "Quick 9x9 (1440 blocks)", "secondary") + "\n\n")
+	res.Write("**Shareable Invite Path:** `" + gRealmPath + ":challenge/" + addr.String() + "`\n\n")
+	res.Write(md.Link("View Player Profile & Match History →", gRealmPath+":player/"+addr.String()) + "\n")
 }
 
 func renderPlayer(res *mux.ResponseWriter, req *mux.Request) {
@@ -427,8 +528,11 @@ func renderPlayer(res *mux.ResponseWriter, req *mux.Request) {
 		strconv.Itoa(pv.Wins) + "W – " + strconv.Itoa(pv.Losses) + "L – " + strconv.Itoa(pv.Draws) + "D (" +
 		strconv.Itoa(pv.GamesPlayed) + " games)\n\n")
 
+	corrURL := RealmLink.Call("CreateCorrespondenceChallenge", "size", "9", "komiTenths", "75", "colorPref", "auto", "opponent", addr.String(), "daysPerMove", "3")
 	challengeURL := RealmLink.Call("CreateChallenge", "size", "9", "komiTenths", "75", "colorPref", "auto", "opponent", addr.String(), "timeoutBlocks", "1440")
-	res.Write(gnoButton(challengeURL, "Challenge This Player (9x9)", "note") + "\n\n")
+	res.Write(gnoButton(corrURL, "Correspondence 9x9 (3d/move)", "note") + " ")
+	res.Write(gnoButton(challengeURL, "Quick 9x9 (1440 blk)", "secondary") + " · ")
+	res.Write(md.Link("Shareable Challenge Link", gRealmPath+":challenge/"+addr.String()) + "\n\n")
 
 	res.Write(md.H2("Match History"))
 	val := players.Get(addr.String())

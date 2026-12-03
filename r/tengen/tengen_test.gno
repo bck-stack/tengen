@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/testutils/v0"
@@ -325,8 +326,9 @@ func TestRenderSnapshotsAllRoutes(cur realm, t *testing.T) {
 	PlayMove(cross(cur), gid2, "E5")
 
 	home := Render("")
-	uassert.True(t, strings.Contains(home, "Tengen — Go on Gno.land"))
+	uassert.True(t, strings.Contains(home, "Tengen — Permanent Correspondence Go"))
 	uassert.True(t, strings.Contains(home, `exec="CreateChallenge"`))
+	uassert.True(t, strings.Contains(home, `exec="CreateCorrespondenceChallenge"`))
 	uassert.True(t, strings.Contains(home, "#"+strconv.FormatUint(gid1, 10)))
 	uassert.True(t, strings.Contains(home, "#"+strconv.FormatUint(gid2, 10)))
 
@@ -344,7 +346,14 @@ func TestRenderSnapshotsAllRoutes(cur realm, t *testing.T) {
 	uassert.True(t, strings.HasPrefix(svgRaw, `<svg xmlns="http://www.w3.org/2000/svg"`))
 
 	svgPage := Render("svg/" + strconv.FormatUint(gid2, 10))
-	uassert.True(t, strings.Contains(svgPage, "Position Snapshot"))
+	uassert.True(t, strings.Contains(svgPage, "Tengen Position Card — Game #"))
+	uassert.True(t, strings.Contains(svgPage, "Share This Position"))
+
+	challHome := Render("challenge")
+	uassert.True(t, strings.Contains(challHome, "Challenge Me on Tengen"))
+	challPage := Render("challenge/" + alice.String())
+	uassert.True(t, strings.Contains(challPage, alice.String()))
+	uassert.True(t, strings.Contains(challPage, "CreateCorrespondenceChallenge"))
 
 	sgfRaw := GetGameSGF(gid2)
 	uassert.True(t, strings.Contains(sgfRaw, ";B[ee]"))
@@ -449,4 +458,45 @@ func TestLadderOrderingMultiplePlayers(cur realm, t *testing.T) {
 	uassert.True(t, posAlice > 0 && posCharlie > 0 && posBob > 0)
 	uassert.True(t, posAlice < posBob && posCharlie < posBob)
 }
+
+func TestCorrespondenceChallengeClockAndShareableRoutes(cur realm, t *testing.T) {
+	resetRealm()
+	alice, bob, _ := testAddrs()
+	testing.SetRealm(testing.NewUserRealm(alice))
+
+	uassert.AbortsWithMessage(t, cur, "tengen: daysPerMove must be between 1 and 30", func() {
+		CreateCorrespondenceChallenge(cross(cur), 9, 75, "black", "", 31)
+	})
+
+	gid := CreateCorrespondenceChallenge(cross(cur), 9, 75, "black", "", 3)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptChallenge(cross(cur), gid)
+
+	gv := GetGame(gid)
+	uassert.Equal(t, TimeModeDays, gv.TimeMode)
+	uassert.Equal(t, int64(3*SecondsPerDay), gv.TimeoutSeconds)
+
+	gamePage := Render("game/" + strconv.FormatUint(gid, 10))
+	uassert.True(t, strings.Contains(gamePage, "3d/move"))
+	uassert.True(t, strings.Contains(gamePage, "left"))
+
+	// Even advancing many blocks must NOT trigger day-based correspondence timeout before 3 days pass.
+	testing.SkipHeights(5000)
+	uassert.AbortsWithMessage(t, cur, "tengen: correspondence timeout has not expired yet", func() {
+		ClaimTimeout(cross(cur), gid)
+	})
+
+	// Advance wall-clock time past 3 days -> timeout succeeds with W+Time (Black to play).
+	ctx := testing.GetContext()
+	ctx.Time = ctx.Time.Add(73 * time.Hour)
+	testing.SetContext(ctx)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	ClaimTimeout(cross(cur), gid)
+
+	gv = GetGame(gid)
+	uassert.Equal(t, "Finished", gv.Status)
+	uassert.Equal(t, "W+Time", gv.Result)
+	uassert.Equal(t, bob.String(), gv.Winner.String())
+}
+
 
