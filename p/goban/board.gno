@@ -73,14 +73,14 @@ type Move struct {
 }
 
 var (
-	ErrInvalidSize     = errors.New("goban: board size must be 9, 13, or 19")
-	ErrGameOver        = errors.New("goban: game already ended after two consecutive passes")
-	ErrOutOfBounds     = errors.New("goban: point out of bounds")
-	ErrOccupied        = errors.New("goban: intersection is already occupied")
-	ErrSimpleKo        = errors.New("goban: move violates simple ko rule")
-	ErrSuicide         = errors.New("goban: suicidal move is illegal")
-	ErrSuperko         = errors.New("goban: move violates positional superko rule")
-	ErrInvalidTurn     = errors.New("goban: turn must be Black or White")
+	ErrInvalidSize      = errors.New("goban: board size must be 9, 13, or 19")
+	ErrGameOver         = errors.New("goban: game already ended after two consecutive passes")
+	ErrOutOfBounds      = errors.New("goban: point out of bounds")
+	ErrOccupied         = errors.New("goban: intersection is already occupied")
+	ErrSimpleKo         = errors.New("goban: move violates simple ko rule")
+	ErrSuicide          = errors.New("goban: suicidal move is illegal")
+	ErrSuperko          = errors.New("goban: move violates positional superko rule")
+	ErrInvalidTurn      = errors.New("goban: turn must be Black or White")
 	ErrInvalidDeadStone = errors.New("goban: dead-stone coordinate is invalid or empty")
 )
 
@@ -307,21 +307,23 @@ func (b *Board) GroupAndLiberties(x, y int) ([]Point, []Point) {
 	return group, libs
 }
 
-// Play places a stone for the current player at (x, y), applying capture,
-// simple ko, suicide, and positional superko rules.
-func (b *Board) Play(x, y int) ([]Point, error) {
+// place puts the current player's stone at (x, y) and removes captured groups,
+// enforcing bounds, occupancy, simple ko, suicide, and positional superko. On any
+// error the grid is restored. On success the grid is updated but nothing else is
+// committed; the caller decides whether to record the move.
+func (b *Board) place(x, y int) (captured []Point, newHash uint64, ownGroup, ownLibs []Point, err error) {
 	if b.IsOver() {
-		return nil, ErrGameOver
+		return nil, 0, nil, nil, ErrGameOver
 	}
 	if !b.InBounds(x, y) {
-		return nil, ErrOutOfBounds
+		return nil, 0, nil, nil, ErrOutOfBounds
 	}
 	idx := y*b.Size + x
 	if b.Grid[idx] != Empty {
-		return nil, ErrOccupied
+		return nil, 0, nil, nil, ErrOccupied
 	}
 	if b.KoPoint.X == x && b.KoPoint.Y == y {
-		return nil, ErrSimpleKo
+		return nil, 0, nil, nil, ErrSimpleKo
 	}
 
 	color := b.Turn
@@ -329,10 +331,9 @@ func (b *Board) Play(x, y int) ([]Point, error) {
 
 	// Tentatively place the stone and update Zobrist hash.
 	b.Grid[idx] = color
-	newHash := b.Hash ^ zobristKey(idx, color)
+	newHash = b.Hash ^ zobristKey(idx, color)
 
-	// Check adjacent opponent groups for captures.
-	var captured []Point
+	// Remove adjacent opponent groups left without liberties.
 	checked := make([]bool, b.Size*b.Size)
 	for d := 0; d < 4; d++ {
 		nx := x + neighborsDX[d]
@@ -358,27 +359,37 @@ func (b *Board) Play(x, y int) ([]Point, error) {
 		}
 	}
 
-	// Suicide check: played stone's group must have at least one liberty.
-	ownGroup, ownLibs := b.GroupAndLiberties(x, y)
+	revert := func() {
+		b.Grid[idx] = Empty
+		for _, cp := range captured {
+			b.Grid[cp.Y*b.Size+cp.X] = opp
+		}
+	}
+
+	// Suicide check: the played stone's group must keep at least one liberty.
+	ownGroup, ownLibs = b.GroupAndLiberties(x, y)
 	if len(ownLibs) == 0 {
-		// Revert board changes.
-		b.Grid[idx] = Empty
-		for _, cp := range captured {
-			b.Grid[cp.Y*b.Size+cp.X] = opp
-		}
-		return nil, ErrSuicide
+		revert()
+		return nil, 0, nil, nil, ErrSuicide
 	}
 
-	// Positional superko check: resulting board configuration cannot repeat.
+	// Positional superko: the resulting board configuration cannot repeat.
 	if b.SeenHashes[newHash] {
-		b.Grid[idx] = Empty
-		for _, cp := range captured {
-			b.Grid[cp.Y*b.Size+cp.X] = opp
-		}
-		return nil, ErrSuperko
+		revert()
+		return nil, 0, nil, nil, ErrSuperko
 	}
+	return captured, newHash, ownGroup, ownLibs, nil
+}
 
-	// Commit move.
+// Play places a stone for the current player at (x, y), applying capture,
+// simple ko, suicide, and positional superko rules.
+func (b *Board) Play(x, y int) ([]Point, error) {
+	captured, newHash, ownGroup, ownLibs, err := b.place(x, y)
+	if err != nil {
+		return nil, err
+	}
+	color := b.Turn
+
 	b.Hash = newHash
 	b.SeenHashes[newHash] = true
 	if color == Black {
@@ -400,7 +411,7 @@ func (b *Board) Play(x, y int) ([]Point, error) {
 	b.HasLastMove = true
 	b.Moves = append(b.Moves, mv)
 	b.PassCount = 0
-	b.Turn = opp
+	b.Turn = color.Opponent()
 	return captured, nil
 }
 
@@ -449,27 +460,23 @@ func (b *Board) LegalMoves() []Point {
 }
 
 // IsLegal reports whether playing at (x, y) for the current turn is legal
-// without mutating the board.
+// without mutating the board. It works on a copy of the grid only; the history
+// of seen positions is read, never written, so the check stays cheap.
 func (b *Board) IsLegal(x, y int) bool {
 	if b.IsOver() || !b.InBounds(x, y) {
 		return false
 	}
-	idx := y*b.Size + x
-	if b.Grid[idx] != Empty {
-		return false
+	grid := make([]Stone, len(b.Grid))
+	copy(grid, b.Grid)
+	scratch := &Board{
+		Size:       b.Size,
+		Grid:       grid,
+		Turn:       b.Turn,
+		KoPoint:    b.KoPoint,
+		PassCount:  b.PassCount,
+		Hash:       b.Hash,
+		SeenHashes: b.SeenHashes,
 	}
-	if b.KoPoint.X == x && b.KoPoint.Y == y {
-		return false
-	}
-
-	// Test on a lightweight scratch clone of Grid + Hash.
-	color := b.Turn
-	opp := color.Opponent()
-
-	// Fast check: if at least one empty neighbor exists and no superko risk?
-	// Still check captures because superko can occur even with empty neighbors.
-	probe := b.Clone()
-	_, err := probe.Play(x, y)
-	_ = opp
+	_, _, _, _, err := scratch.place(x, y)
 	return err == nil
 }

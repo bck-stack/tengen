@@ -316,8 +316,8 @@ func MarkDeadGroup(cur realm, gameID uint64, coord string) {
 	g.DeadStones = updated
 	g.DeadAgreedBlack = false
 	g.DeadAgreedWhite = false
-	g.LastMoveBlock = runtime.ChainHeight()
-	g.LastMoveAt = time.Now()
+	// The scoring clock keeps running from the second pass: toggling groups must not
+	// let a player postpone the end of the game forever.
 
 	chain.Emit(
 		"DeadGroupToggled",
@@ -343,25 +343,8 @@ func ConfirmDeadStones(cur realm, gameID uint64) {
 		panic("tengen: caller is not a player in this game")
 	}
 
-	g.LastMoveBlock = runtime.ChainHeight()
-	g.LastMoveAt = time.Now()
-
 	if g.DeadAgreedBlack && g.DeadAgreedWhite {
-		res, err := goban.ScoreChinese(g.Board, g.DeadStones, g.KomiTenths)
-		if err != nil {
-			panic(err.Error())
-		}
-		g.Score = res
-		var winner address
-		outcome := 0.5
-		if res.Winner == goban.Black {
-			winner = g.Black
-			outcome = 1.0
-		} else if res.Winner == goban.White {
-			winner = g.White
-			outcome = 0.0
-		}
-		finishGame(g, winner, res.Summary(), outcome)
+		scoreAndFinish(g)
 	}
 }
 
@@ -420,16 +403,41 @@ func ClaimTimeout(cur realm, gameID uint64) {
 		return
 	}
 
-	// Scoring phase stall handling.
+	// Scoring phase stall handling. The clock started at the second pass.
+	// One player confirmed the current dead-stone marking and the other never
+	// answered: the silent player loses on time.
 	if g.DeadAgreedBlack && !g.DeadAgreedWhite {
 		finishGame(g, g.Black, "B+Time", 1.0)
-	} else if g.DeadAgreedWhite && !g.DeadAgreedBlack {
-		finishGame(g, g.White, "W+Time", 0.0)
-	} else if g.Board.Turn == goban.Black {
-		finishGame(g, g.White, "W+Time", 0.0)
-	} else {
-		finishGame(g, g.Black, "B+Time", 1.0)
+		return
 	}
+	if g.DeadAgreedWhite && !g.DeadAgreedBlack {
+		finishGame(g, g.White, "W+Time", 0.0)
+		return
+	}
+	// Nobody confirmed the current marking: no stone is treated as dead and the
+	// board is scored exactly as it stands.
+	g.DeadStones = nil
+	scoreAndFinish(g)
+}
+
+// scoreAndFinish runs Chinese area scoring on the current board with the agreed
+// dead stones and finalizes the game.
+func scoreAndFinish(g *Game) {
+	res, err := goban.ScoreChinese(g.Board, g.DeadStones, g.KomiTenths)
+	if err != nil {
+		panic(err.Error())
+	}
+	g.Score = res
+	var winner address
+	outcome := 0.5
+	if res.Winner == goban.Black {
+		winner = g.Black
+		outcome = 1.0
+	} else if res.Winner == goban.White {
+		winner = g.White
+		outcome = 0.0
+	}
+	finishGame(g, winner, res.Summary(), outcome)
 }
 
 func finishGame(g *Game, winner address, result string, outcome float64) {

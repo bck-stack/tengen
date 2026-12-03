@@ -499,4 +499,71 @@ func TestCorrespondenceChallengeClockAndShareableRoutes(cur realm, t *testing.T)
 	uassert.Equal(t, bob.String(), gv.Winner.String())
 }
 
+func TestScoringToggleCannotPostponeTimeout(cur realm, t *testing.T) {
+	resetRealm()
+	alice, bob, charlie := testAddrs()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	gid := CreateChallenge(cross(cur), 9, 75, "black", "", 10)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptChallenge(cross(cur), gid)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	PlayMove(cross(cur), gid, "E5")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	PlayMove(cross(cur), gid, "C3")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Pass(cross(cur), gid)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Pass(cross(cur), gid)
+	uassert.Equal(t, "Scoring", GetGame(gid).Status)
+	start := GetGame(gid).LastMoveBlock
 
+	// Alice confirms; Bob keeps toggling a group to wipe her confirmation.
+	testing.SetRealm(testing.NewUserRealm(alice))
+	ConfirmDeadStones(cross(cur), gid)
+	for i := 0; i < 3; i++ {
+		testing.SkipHeights(4)
+		testing.SetRealm(testing.NewUserRealm(bob))
+		MarkDeadGroup(cross(cur), gid, "E5")
+	}
+	// Toggling neither moved the clock nor kept Alice's confirmation.
+	uassert.Equal(t, start, GetGame(gid).LastMoveBlock)
+	uassert.False(t, GetGame(gid).DeadAgreedBlack)
+
+	// 12 blocks after the second pass the scoring clock (10) has run out.
+	testing.SetRealm(testing.NewUserRealm(charlie))
+	ClaimTimeout(cross(cur), gid)
+	gv := GetGame(gid)
+	uassert.Equal(t, "Finished", gv.Status)
+	// Nobody confirmed the final marking (E5 is currently marked dead by Bob's odd toggles):
+	// the board is scored as it stands, with no stone removed.
+	uassert.Equal(t, "W+7.5", gv.Result)
+	uassert.Equal(t, bob.String(), gv.Winner.String())
+}
+
+func TestScoringTimeoutWithoutConfirmationScoresBoardAsItStands(cur realm, t *testing.T) {
+	resetRealm()
+	alice, bob, _ := testAddrs()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	gid := CreateChallenge(cross(cur), 9, 5, "black", "", 10)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptChallenge(cross(cur), gid)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	PlayMove(cross(cur), gid, "E5")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Pass(cross(cur), gid)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Pass(cross(cur), gid)
+	uassert.Equal(t, "Scoring", GetGame(gid).Status)
+
+	testing.SkipHeights(5)
+	uassert.AbortsWithMessage(t, cur, "tengen: timeout has not expired yet", func() {
+		ClaimTimeout(cross(cur), gid)
+	})
+	testing.SkipHeights(6)
+	ClaimTimeout(cross(cur), gid)
+	gv := GetGame(gid)
+	// One black stone owns the whole 9x9 board under area scoring: 81 - 0.5 komi.
+	uassert.Equal(t, "B+80.5", gv.Result)
+	uassert.Equal(t, alice.String(), gv.Winner.String())
+	uassert.Equal(t, 1516, GetPlayer(alice).Rating)
+}

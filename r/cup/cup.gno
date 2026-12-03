@@ -416,7 +416,7 @@ func generateRoundRobinRounds(t *Tournament) [][]*Match {
 		var matches []*Match
 		for i := 0; i < half; i++ {
 			p1 := list[i]
-			p2 := list[total - 1 - i]
+			p2 := list[total-1-i]
 			if p1 == "" || p2 == "" {
 				realPlayer := p1
 				if realPlayer == "" {
@@ -444,7 +444,7 @@ func generateRoundRobinRounds(t *Tournament) [][]*Match {
 		rounds[r] = matches
 
 		// Rotate list[1:] clockwise (circle method).
-		last := list[total - 1]
+		last := list[total-1]
 		for k := total - 1; k > 1; k-- {
 			list[k] = list[k-1]
 		}
