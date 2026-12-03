@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tengen — Correspondence Go on Gno.land</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --panel: #191d24;
+      --border: #2a313d;
+      --text: #e8ecf2;
+      --muted: #98a2b3;
+      --accent: #e0a94f;
+      --accent-2: #58b368;
+      --danger: #e06c75;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
+    header small { color: var(--muted); display: block; font-size: 0.8rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    main {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.35fr) minmax(280px, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 880px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    h2 { margin: 0 0 12px 0; font-size: 1rem; color: var(--accent); }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, select {
+      background: #0e1116;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: #232a35;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 13px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #161616; border-color: var(--accent); }
+    button.good { background: var(--accent-2); color: #101610; border-color: var(--accent-2); }
+    button.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+    #boardHost {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+      background: #0d1014;
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      cursor: crosshair;
+      position: relative;
+    }
+    #boardHost svg { max-width: 100%; height: auto; display: block; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 0.86rem;
+      margin-bottom: 12px;
+    }
+    .meta-item {
+      background: #12151b;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .meta-item span { display: block; font-size: 0.74rem; color: var(--muted); }
+    pre {
+      background: #0c0e12;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .status-line {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Tengen — Static Web Client</h1>
+      <small>Direct Gno RPC reader (`vm/qeval`, `vm/qrender`) + Adena &amp; gnokey transaction builder</small>
+    </div>
+    <div class="row">
+      <select id="rpcPreset" title="Select Gno RPC">
+        <option value="http://127.0.0.1:26657">Local gnodev (127.0.0.1:26657)</option>
+        <option value="https://rpc.latest.testnets.gno.land">Onyx Testnet (rpc.latest.testnets.gno.land)</option>
+      </select>
+      <input id="rpcUrl" type="text" value="http://127.0.0.1:26657" size="30" aria-label="Gno RPC URL" />
+      <button id="connectAdenaBtn" class="primary">Connect Adena</button>
+      <span id="walletBadge" style="font-size:0.84rem;color:var(--muted)">Wallet: disconnected</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2>Interactive Board</h2>
+        <div class="row">
+          <label for="gameIdInput" style="margin:0">Game #</label>
+          <input id="gameIdInput" type="number" min="1" value="1" style="width:76px" />
+          <button id="loadGameBtn" class="primary">Load</button>
+          <button id="latestGameBtn">Latest</button>
+        </div>
+      </div>
+
+      <div class="status-line" id="boardHint">Load a game and click any intersection to play with Adena or generate a gnokey CLI command.</div>
+      <div id="boardHost"><em>Loading board...</em></div>
+
+      <div class="row" style="margin-top:12px">
+        <input id="coordInput" type="text" placeholder="Coordinate e.g. D4" style="width:140px" />
+        <button id="playCoordBtn" class="good">Play Move</button>
+        <button id="passBtn">Pass</button>
+        <button id="confirmDeadBtn">Confirm Dead</button>
+        <button id="resignBtn" class="danger">Resign</button>
+        <button id="timeoutBtn">Claim Timeout</button>
+      </div>
+
+      <div style="margin-top:14px">
+        <label>Last Action / gnokey Fallback Command</label>
+        <pre id="cliOutput">Click any board intersection or action button above.</pre>
+      </div>
+    </section>
+
+    <aside style="display:flex;flex-direction:column;gap:16px">
+      <section class="card">
+        <h2>Match State</h2>
+        <div class="meta-grid" id="metaGrid">
+          <div class="meta-item"><span>Status</span><strong>—</strong></div>
+          <div class="meta-item"><span>Board</span><strong>—</strong></div>
+          <div class="meta-item"><span>Turn / Moves</span><strong>—</strong></div>
+          <div class="meta-item"><span>Captures (B / W)</span><strong>—</strong></div>
+          <div class="meta-item"><span>Black</span><strong>—</strong></div>
+          <div class="meta-item"><span>White</span><strong>—</strong></div>
+        </div>
+        <div class="row">
+          <button id="acceptBtn">Accept This Challenge</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Create Correspondence Match</h2>
+        <div class="meta-grid">
+          <div>
+            <label for="newSize">Size</label>
+            <select id="newSize" style="width:100%">
+              <option value="9">9x9</option>
+              <option value="13">13x13</option>
+              <option value="19">19x19</option>
+            </select>
+          </div>
+          <div>
+            <label for="newKomi">Komi (tenths)</label>
+            <input id="newKomi" type="number" value="75" style="width:100%" />
+          </div>
+          <div>
+            <label for="newColor">Your Color</label>
+            <select id="newColor" style="width:100%">
+              <option value="auto">auto</option>
+              <option value="black">black</option>
+              <option value="white">white</option>
+            </select>
+          </div>
+          <div>
+            <label for="newDays">Days / Move</label>
+            <input id="newDays" type="number" value="3" min="1" max="30" style="width:100%" />
+          </div>
+        </div>
+        <label for="newOpponent">Opponent (optional g1...)</label>
+        <input id="newOpponent" type="text" placeholder="Leave blank for open challenge" style="width:100%;margin-bottom:10px" />
+        <button id="createGameBtn" class="primary">Create Correspondence Challenge</button>
+      </section>
+
+      <section class="card">
+        <h2>On-Chain Render Feed</h2>
+        <div class="row" style="margin-bottom:8px">
+          <button id="loadLobbyBtn">Lobby Summary</button>
+          <button id="loadLadderBtn">Elo Ladder</button>
+          <button id="loadCupBtn">Tournaments</button>
+        </div>
+        <pre id="renderFeed" style="max-height:260px;overflow-y:auto">Click a feed button to query vm/qrender directly from the Gno node.</pre>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen";
+    const CUP_REALM = REALM + "/cup";
+    const COLS = "ABCDEFGHJKLMNOPQRST";
+
+    let walletAddr = "";
+    let currentSize = 9;
+
+    const $ = (id) => document.getElementById(id);
+
+    $("rpcPreset").addEventListener("change", () => {
+      $("rpcUrl").value = $("rpcPreset").value;
+    });
+
+    function strToHex(str) {
+      const bytes = new TextEncoder().encode(str);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function b64ToUtf8(b64) {
+      if (!b64) return "";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function abciQuery(path, payload) {
+      const url = $("rpcUrl").value.replace(/\/+$/, "");
+      const body = {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "abci_query",
+        params: { path, data: strToHex(payload), height: "0", prove: false }
+      };
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error("RPC HTTP " + res.status);
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+      const resp = json.result && json.result.response;
+      const base = resp && (resp.ResponseBase || resp);
+      if (base && base.Error) throw new Error(base.Error);
+      return b64ToUtf8(base && base.Data ? base.Data : "");
+    }
+
+    function decodeGnoStringEval(raw) {
+      const m = raw.match(/^\("([\s\S]*)"\s+string\)$/);
+      if (!m) return raw;
+      try {
+        return JSON.parse('"' + m[1] + '"');
+      } catch {
+        return m[1].replace(/\\"/g, '"').replace(/\\n/g, "\n");
+      }
+    }
+
+    function parseGameFields(rawEval) {
+      const getField = (name) => {
+        const re = new RegExp('"' + name + '"[\\s\\S]*?"?([A-Za-z0-9_+.-]*)"?\\s*[,}]');
+        return rawEval;
+      };
+      const strField = (k) => {
+        const r = new RegExp(k + '\\s*[:=]?\\s*\\("([^"]*)"\\s+string\\)|' + k + ':"([^"]*)"');
+        const m = rawEval.match(r);
+        return m ? (m[1] ?? m[2] ?? "") : "";
+      };
+      const numField = (k) => {
+        const r = new RegExp(k + '\\s*[:=]?\\s*\\((-?\\d+)\\s+(?:int|int64|uint64)\\)');
+        const m = rawEval.match(r);
+        return m ? parseInt(m[1], 10) : null;
+      };
+      return {
+        status: strField("Status"),
+        size: numField("Size") || 9,
+        turn: strField("Turn"),
+        moves: numField("MoveCount") ?? 0,
+        bCap: numField("BlackCaptures") ?? 0,
+        wCap: numField("WhiteCaptures") ?? 0,
+        black: strField("Black"),
+        white: strField("White"),
+        result: strField("Result"),
+        timeMode: strField("TimeMode")
+      };
+    }
+
+    async function loadGame(gameId) {
+      $("boardHint").textContent = "Querying Game #" + gameId + " from node...";
+      try {
+        const [svgEval, renderMd, stateEval] = await Promise.all([
+          abciQuery("vm/qeval", `${REALM}.GetGameSVG(${gameId})`),
+          abciQuery("vm/qrender", `${REALM}:game/${gameId}`),
+          abciQuery("vm/qeval", `${REALM}.GetGame(${gameId})`).catch(() => "")
+        ]);
+
+        const svgText = decodeGnoStringEval(svgEval.trim());
+        $("boardHost").innerHTML = svgText;
+
+        const sizeMatch = renderMd.match(/\((\d+)x\d+\)/);
+        currentSize = sizeMatch ? parseInt(sizeMatch[1], 10) : 9;
+
+        const parsed = parseGameFields(stateEval);
+        const short = (a) => a && a.length > 14 ? a.slice(0, 8) + "..." + a.slice(-4) : (a || "—");
+        const statusMatch = renderMd.match(/#\d+\s+\(\d+x\d+\)\s+—\s+([^\n]+)/);
+        const turnMatch = renderMd.match(/\*\*Turn:\*\*\s+(\w+)\s+·\s+\*\*Moves:\*\*\s+(\d+)/);
+        const cells = $("metaGrid").querySelectorAll(".meta-item strong");
+        cells[0].textContent = parsed.result || (statusMatch ? statusMatch[1] : parsed.status || "Loaded");
+        cells[1].textContent = `${currentSize}x${currentSize}` + (parsed.timeMode ? ` (${parsed.timeMode})` : "");
+        cells[2].textContent = turnMatch ? `${turnMatch[1]} (${turnMatch[2]} moves)` : `${parsed.turn || "—"} (${parsed.moves})`;
+        cells[3].textContent = `${parsed.bCap} / ${parsed.wCap}`;
+        cells[4].textContent = short(parsed.black);
+        cells[5].textContent = short(parsed.white);
+
+        $("boardHint").textContent = `Loaded ${currentSize}x${currentSize} Game #${gameId}. Click an intersection to play.`;
+      } catch (err) {
+        $("boardHint").textContent = "Query error: " + err.message;
+      }
+    }
+
+    async function loadLatestGame() {
+      try {
+        const countEval = await abciQuery("vm/qeval", `${REALM}.GameCount()`);
+        const m = countEval.match(/(\d+)/);
+        const id = m ? parseInt(m[1], 10) : 1;
+        $("gameIdInput").value = String(Math.max(1, id));
+        await loadGame(Math.max(1, id));
+      } catch (err) {
+        $("boardHint").textContent = "Could not query GameCount(): " + err.message;
+      }
+    }
+
+    $("boardHost").addEventListener("click", (ev) => {
+      const svg = $("boardHost").querySelector("svg");
+      if (!svg) return;
+      const rect = svg.getBoundingClientRect();
+      const svgW = parseFloat(svg.getAttribute("width")) || rect.width;
+      const svgH = parseFloat(svg.getAttribute("height")) || rect.height;
+      const px = ((ev.clientX - rect.left) / rect.width) * svgW;
+      const py = ((ev.clientY - rect.top) / rect.height) * svgH;
+
+      const cell = currentSize === 9 ? 38 : currentSize === 13 ? 30 : 24;
+      const margin = cell + 14;
+      const gx = Math.round((px - margin) / cell);
+      const gy = Math.round((py - margin) / cell);
+      if (gx < 0 || gx >= currentSize || gy < 0 || gy >= currentSize) return;
+
+      const coord = COLS[gx] + String(currentSize - gy);
+      $("coordInput").value = coord;
+      callTengen("PlayMove", [String($("gameIdInput").value), coord]);
+    });
+
+    async function callTengen(fn, args) {
+      const rpc = $("rpcUrl").value.replace(/\/+$/, "");
+      const caller = walletAddr || "<YOUR_GNO_KEY_OR_ADDR>";
+      const argFlags = args.map((a) => `-args ${JSON.stringify(String(a))}`).join(" ");
+      const cli = `gnokey maketx call -pkgpath "${REALM}" -func "${fn}" ${argFlags} -gas-fee 1000000ugnot -gas-wanted 50000000 -chainid dev -remote "${rpc}" -broadcast ${caller}`;
+      $("cliOutput").textContent = cli;
+
+      if (!window.adena || !walletAddr) {
+        $("boardHint").textContent = `Prepared ${fn}(${args.join(", ")}). Connect Adena to sign in browser, or run the gnokey command below.`;
+        return;
+      }
+
+      try {
+        $("boardHint").textContent = `Requesting Adena signature for ${fn}...`;
+        const res = await window.adena.DoContract({
+          messages: [{
+            type: "/vm.m_call",
+            value: {
+              caller: walletAddr,
+              send: "",
+              pkg_path: REALM,
+              func: fn,
+              args: args.map(String)
+            }
+          }],
+          gasFee: 1000000,
+          gasWanted: 50000000,
+          memo: "Tengen via web client"
+        });
+        if (res && res.code === 0) {
+          $("boardHint").textContent = `Tx broadcast OK for ${fn}! Reloading board...`;
+          setTimeout(() => loadGame(parseInt($("gameIdInput").value, 10) || 1), 1500);
+        } else {
+          $("boardHint").textContent = "Adena returned: " + JSON.stringify(res);
+        }
+      } catch (err) {
+        $("boardHint").textContent = "Adena error: " + err.message;
+      }
+    }
+
+    $("connectAdenaBtn").addEventListener("click", async () => {
+      if (!window.adena) {
+        $("walletBadge").textContent = "Adena not detected — CLI fallback active";
+        return;
+      }
+      await window.adena.AddEstablish("Tengen Correspondence Go");
+      const acc = await window.adena.GetAccount();
+      walletAddr = acc && acc.data ? acc.data.address : "";
+      $("walletBadge").textContent = walletAddr ? "Wallet: " + walletAddr.slice(0, 10) + "..." : "Wallet: connected";
+    });
+
+    $("loadGameBtn").addEventListener("click", () => loadGame(parseInt($("gameIdInput").value, 10) || 1));
+    $("latestGameBtn").addEventListener("click", loadLatestGame);
+    $("playCoordBtn").addEventListener("click", () => {
+      const c = $("coordInput").value.trim().toUpperCase();
+      if (c) callTengen("PlayMove", [$("gameIdInput").value, c]);
+    });
+    $("passBtn").addEventListener("click", () => callTengen("Pass", [$("gameIdInput").value]));
+    $("confirmDeadBtn").addEventListener("click", () => callTengen("ConfirmDeadStones", [$("gameIdInput").value]));
+    $("resignBtn").addEventListener("click", () => callTengen("Resign", [$("gameIdInput").value]));
+    $("timeoutBtn").addEventListener("click", () => callTengen("ClaimTimeout", [$("gameIdInput").value]));
+    $("acceptBtn").addEventListener("click", () => callTengen("AcceptChallenge", [$("gameIdInput").value]));
+    $("createGameBtn").addEventListener("click", () => {
+      callTengen("CreateCorrespondenceChallenge", [
+        $("newSize").value,
+        $("newKomi").value,
+        $("newColor").value,
+        $("newOpponent").value.trim(),
+        $("newDays").value
+      ]);
+    });
+
+    async function loadFeed(pkg, route) {
+      try {
+        $("renderFeed").textContent = "Querying " + route + "...";
+        $("renderFeed").textContent = await abciQuery("vm/qrender", `${pkg}:${route}`);
+      } catch (err) {
+        $("renderFeed").textContent = "Error: " + err.message;
+      }
+    }
+    $("loadLobbyBtn").addEventListener("click", () => loadFeed(REALM, ""));
+    $("loadLadderBtn").addEventListener("click", () => loadFeed(REALM, "ladder"));
+    $("loadCupBtn").addEventListener("click", () => loadFeed(CUP_REALM, ""));
+
+    loadLatestGame();
+  </script>
+</body>
+</html>
