@@ -273,6 +273,7 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 	form := mdform.New("exec", "SolveDaily")
 	form.Input("coord", "placeholder", "Enter coordinate (e.g. B9)", "required", "true")
 	res.Write(form.String() + "\n")
+	res.Write("*One answer per address per UTC day: a correct answer extends your streak, a wrong one ends it. Illegal moves are rejected without using your answer.*\n\n")
 	res.Write("</gno-columns>\n\n")
 
 	res.Write(md.HorizontalRule())

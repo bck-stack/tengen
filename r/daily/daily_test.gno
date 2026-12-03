@@ -209,3 +209,9 @@ func TestSolveArchivePuzzleAndRenderRoutes(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(nf, "Not Found"))
 	uassert.False(t, strings.Contains(nf, "**x**"))
 }
+
+func TestDailyPageStatesTheOneAnswerRule(t *testing.T) {
+	resetDailyState()
+	out := Render("")
+	uassert.True(t, strings.Contains(out, "One answer per address per UTC day"))
+}
