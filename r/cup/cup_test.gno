@@ -25,9 +25,9 @@ func resetCups() {
 
 // playTengenResign creates a correspondence match in r/tengen and finishes it cleanly
 // by having loser resign.
-func playTengenResign(cur realm, black, white address, size, komiTenths int, blackWins bool) uint64 {
+func playTengenResign(cur realm, black, white address, size, komiTenths int, blackWins bool, days int64) uint64 {
 	testing.SetRealm(testing.NewUserRealm(black))
-	gid := tengen.CreateCorrespondenceChallenge(cross(cur), size, komiTenths, "black", white.String(), 3)
+	gid := tengen.CreateCorrespondenceChallenge(cross(cur), size, komiTenths, "black", white.String(), days)
 	testing.SetRealm(testing.NewUserRealm(white))
 	tengen.AcceptChallenge(cross(cur), gid)
 
@@ -42,9 +42,9 @@ func playTengenResign(cur realm, black, white address, size, komiTenths int, bla
 }
 
 // playTengenDraw finishes a zero-komi game as Jigo via two passes and dead-stone confirmation.
-func playTengenDraw(cur realm, black, white address, size int) uint64 {
+func playTengenDraw(cur realm, black, white address, size int, days int64) uint64 {
 	testing.SetRealm(testing.NewUserRealm(black))
-	gid := tengen.CreateCorrespondenceChallenge(cross(cur), size, 0, "black", white.String(), 3)
+	gid := tengen.CreateCorrespondenceChallenge(cross(cur), size, 0, "black", white.String(), days)
 	testing.SetRealm(testing.NewUserRealm(white))
 	tengen.AcceptChallenge(cross(cur), gid)
 	testing.SetRealm(testing.NewUserRealm(black))
@@ -89,7 +89,7 @@ func TestRoundRobinFullTournamentThreePlayersWithByes(cur realm, t *testing.T) {
 			}
 			// Make p1 always win when p1 plays; otherwise p2 beats p3.
 			blackWins := m.Black == p1 || (m.Black == p2 && m.White == p3)
-			gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins)
+			gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins, 3)
 
 			testing.SetRealm(testing.NewUserRealm(m.Black))
 			LinkMatch(cross(cur), cid, r, m.Index, gid)
@@ -133,7 +133,7 @@ func TestSwissTournamentFourPlayersAutoPairingsAndSOS(cur realm, t *testing.T) {
 	// Round 1: p1 and p2 win their pairings.
 	for _, m := range cupObj.Rounds[0] {
 		blackWins := m.Black == p1 || m.Black == p2
-		gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins)
+		gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins, 7)
 		testing.SetRealm(testing.NewUserRealm(p1))
 		LinkMatch(cross(cur), cid, 1, m.Index, gid)
 		RecordMatchResult(cross(cur), cid, 1, m.Index)
@@ -149,7 +149,7 @@ func TestSwissTournamentFourPlayersAutoPairingsAndSOS(cur realm, t *testing.T) {
 		} else {
 			blackWins = m.Black == p3
 		}
-		gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins)
+		gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins, 7)
 		testing.SetRealm(testing.NewUserRealm(p1))
 		LinkMatch(cross(cur), cid, 2, m.Index, gid)
 		RecordMatchResult(cross(cur), cid, 2, m.Index)
@@ -164,7 +164,7 @@ func TestSwissTournamentFourPlayersAutoPairingsAndSOS(cur realm, t *testing.T) {
 		} else {
 			blackWins = m.Black == p2
 		}
-		gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins)
+		gid := playTengenResign(cur, m.Black, m.White, 9, 75, blackWins, 7)
 		testing.SetRealm(testing.NewUserRealm(p1))
 		LinkMatch(cross(cur), cid, 3, m.Index, gid)
 		RecordMatchResult(cross(cur), cid, 3, m.Index)
@@ -210,13 +210,13 @@ func TestCupDrawResultAndValidationGuards(cur realm, t *testing.T) {
 			continue
 		}
 		// Linking wrong board size must abort.
-		badGame := playTengenResign(cur, m.Black, m.White, 13, 0, true)
+		badGame := playTengenResign(cur, m.Black, m.White, 13, 0, true, 2)
 		testing.SetRealm(testing.NewUserRealm(p1))
 		uassert.AbortsWithMessage(t, cur, "cup: game board size does not match tournament", func() {
 			LinkMatch(cross(cur), cid, 1, m.Index, badGame)
 		})
 
-		drawGame := playTengenDraw(cur, m.Black, m.White, 9)
+		drawGame := playTengenDraw(cur, m.Black, m.White, 9, 2)
 		testing.SetRealm(testing.NewUserRealm(p1))
 		LinkMatch(cross(cur), cid, 1, m.Index, drawGame)
 		RecordMatchResult(cross(cur), cid, 1, m.Index)
@@ -251,4 +251,147 @@ func TestCupRenderRoutes(cur realm, t *testing.T) {
 
 	nf := Render("cup/999")
 	uassert.True(t, strings.Contains(nf, "Tournament Not Found"))
+}
+
+// startThreePlayerCup creates a 3-player round-robin (one bye per round) and returns
+// the cup and its first real (non-bye) pairing.
+func startThreePlayerCup(cur realm, name string, days int64) (uint64, *Match) {
+	p1, p2, p3, _ := testPlayers()
+	testing.SetRealm(testing.NewUserRealm(p1))
+	cid := CreateCup(cross(cur), name, "round-robin", 9, 75, 3, days)
+	testing.SetRealm(testing.NewUserRealm(p2))
+	JoinCup(cross(cur), cid)
+	testing.SetRealm(testing.NewUserRealm(p3))
+	JoinCup(cross(cur), cid)
+	testing.SetRealm(testing.NewUserRealm(p1))
+	StartCup(cross(cur), cid)
+	for _, m := range mustGetCup(cid).Rounds[0] {
+		if !m.IsBye {
+			return cid, m
+		}
+	}
+	panic("no real pairing in round 1")
+}
+
+func TestCupRejectsGamesPlayedBeforeTheStart(cur realm, t *testing.T) {
+	resetCups()
+	p1, p2, p3, _ := testPlayers()
+	// Every possible pair already has an old game in which Black won.
+	old12 := playTengenResign(cur, p1, p2, 9, 75, true, 3)
+	old21 := playTengenResign(cur, p2, p1, 9, 75, true, 3)
+	old13 := playTengenResign(cur, p1, p3, 9, 75, true, 3)
+	old31 := playTengenResign(cur, p3, p1, 9, 75, true, 3)
+	old23 := playTengenResign(cur, p2, p3, 9, 75, true, 3)
+	old32 := playTengenResign(cur, p3, p2, 9, 75, true, 3)
+	testing.SkipHeights(1)
+
+	cid, m := startThreePlayerCup(cur, "History Check Cup", 3)
+	var old uint64
+	for _, g := range []uint64{old12, old21, old13, old31, old23, old32} {
+		gv := tengen.GetGame(g)
+		if gv.Black == m.Black && gv.White == m.White {
+			old = g
+		}
+	}
+	uassert.True(t, old != 0)
+	testing.SetRealm(testing.NewUserRealm(m.Black))
+	uassert.AbortsWithMessage(t, cur, "cup: game was created before the tournament started", func() {
+		LinkMatch(cross(cur), cid, 1, m.Index, old)
+	})
+}
+
+func TestCupLinkedGameCannotBeSwappedOrReused(cur realm, t *testing.T) {
+	resetCups()
+	cid, m := startThreePlayerCup(cur, "No Swap Cup", 3)
+
+	// White wins the real tournament game.
+	real := playTengenResign(cur, m.Black, m.White, 9, 75, false, 3)
+	testing.SetRealm(testing.NewUserRealm(m.White))
+	LinkMatch(cross(cur), cid, 1, m.Index, real)
+
+	// Black plays another game they win and tries to swap it in before the result is recorded.
+	other := playTengenResign(cur, m.Black, m.White, 9, 75, true, 3)
+	testing.SetRealm(testing.NewUserRealm(m.Black))
+	uassert.AbortsWithMessage(t, cur, "cup: match already has a linked game", func() {
+		LinkMatch(cross(cur), cid, 1, m.Index, other)
+	})
+
+	RecordMatchResult(cross(cur), cid, 1, m.Index)
+	cup := mustGetCup(cid)
+	recorded := cup.Rounds[0][m.Index]
+	uassert.True(t, recorded.Finished)
+	uassert.Equal(t, "W+R", recorded.Result)
+	uassert.True(t, recorded.Winner == m.White, "the real game's winner counts")
+	uassert.Equal(t, 1, cup.Standings[m.Black.String()].Losses)
+	uassert.True(t, cup.LinkedGames[real])
+	uassert.False(t, cup.LinkedGames[other])
+}
+
+func TestCupGameCountsForOnePairingOnly(cur realm, t *testing.T) {
+	resetCups()
+	p1, p2, p3, p4 := testPlayers()
+	testing.SetRealm(testing.NewUserRealm(p1))
+	cid := CreateCup(cross(cur), "Reuse Guard Cup", "round-robin", 9, 75, 4, 3)
+	for _, p := range []address{p2, p3, p4} {
+		testing.SetRealm(testing.NewUserRealm(p))
+		JoinCup(cross(cur), cid)
+	}
+	testing.SetRealm(testing.NewUserRealm(p1))
+	StartCup(cross(cur), cid)
+	cup := mustGetCup(cid)
+
+	// Round 1 pairing A/B gets a game; that same game must not count for a later round.
+	m1 := cup.Rounds[0][0]
+	g := playTengenResign(cur, m1.Black, m1.White, 9, 75, true, 3)
+	testing.SetRealm(testing.NewUserRealm(p1))
+	LinkMatch(cross(cur), cid, 1, m1.Index, g)
+	for r := 1; r < len(cup.Rounds); r++ {
+		for _, m := range cup.Rounds[r] {
+			if m.Black == m1.Black && m.White == m1.White {
+				uassert.AbortsWithMessage(t, cur, "cup: game is already linked to another pairing", func() {
+					LinkMatch(cross(cur), cid, r+1, m.Index, g)
+				})
+			}
+		}
+	}
+	uassert.True(t, cup.LinkedGames[g])
+}
+
+func TestCupRequiresTheTournamentTimeControl(cur realm, t *testing.T) {
+	resetCups()
+	cid, m := startThreePlayerCup(cur, "Clock Check Cup", 5)
+
+	// Correspondence with the wrong days per move.
+	wrongDays := playTengenResign(cur, m.Black, m.White, 9, 75, true, 3)
+	testing.SetRealm(testing.NewUserRealm(m.Black))
+	uassert.AbortsWithMessage(t, cur, "cup: game time control does not match tournament", func() {
+		LinkMatch(cross(cur), cid, 1, m.Index, wrongDays)
+	})
+
+	// Block-clock game.
+	testing.SetRealm(testing.NewUserRealm(m.Black))
+	blitz := tengen.CreateChallenge(cross(cur), 9, 75, "black", m.White.String(), 30)
+	testing.SetRealm(testing.NewUserRealm(m.White))
+	tengen.AcceptChallenge(cross(cur), blitz)
+	testing.SetRealm(testing.NewUserRealm(m.Black))
+	uassert.AbortsWithMessage(t, cur, "cup: game time control does not match tournament", func() {
+		LinkMatch(cross(cur), cid, 1, m.Index, blitz)
+	})
+
+	// Matching correspondence game links fine.
+	ok := playTengenResign(cur, m.Black, m.White, 9, 75, true, 5)
+	testing.SetRealm(testing.NewUserRealm(m.Black))
+	LinkMatch(cross(cur), cid, 1, m.Index, ok)
+	uassert.Equal(t, ok, mustGetCup(cid).Rounds[0][m.Index].GameID)
+}
+
+func TestCupOutsidersCannotLinkGames(cur realm, t *testing.T) {
+	resetCups()
+	cid, m := startThreePlayerCup(cur, "Outsider Cup", 3)
+	g := playTengenResign(cur, m.Black, m.White, 9, 75, true, 3)
+	outsider := testutils.TestAddress("outsider")
+	testing.SetRealm(testing.NewUserRealm(outsider))
+	uassert.AbortsWithMessage(t, cur, "cup: only match players or organizer may link game", func() {
+		LinkMatch(cross(cur), cid, 1, m.Index, g)
+	})
 }

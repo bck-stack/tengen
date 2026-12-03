@@ -5,6 +5,7 @@ package cup
 
 import (
 	"chain"
+	"chain/runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -87,6 +88,8 @@ type Tournament struct {
 	CurrentRound int // 1-based while running
 	Rounds       [][]*Match
 	Champion     address
+	StartedBlock int64           // games created before the start cannot count
+	LinkedGames  map[uint64]bool // each Tengen game counts for one pairing only
 }
 
 // CupView is a read-only summary snapshot of a tournament.
@@ -206,6 +209,8 @@ func StartCup(cur realm, cupID uint64) {
 	}
 
 	t.Status = StatusInProgress
+	t.StartedBlock = runtime.ChainHeight()
+	t.LinkedGames = make(map[uint64]bool)
 	if t.Format == FormatRoundRobin {
 		t.Rounds = generateRoundRobinRounds(t)
 		t.TotalRounds = len(t.Rounds)
@@ -243,6 +248,12 @@ func LinkMatch(cur realm, cupID uint64, round int, matchIdx int, gameID uint64) 
 	if m.Finished {
 		panic("cup: match already finished")
 	}
+	if m.GameID != 0 {
+		panic("cup: match already has a linked game")
+	}
+	if t.LinkedGames[gameID] {
+		panic("cup: game is already linked to another pairing")
+	}
 	if caller != m.Black && caller != m.White && caller != t.Creator {
 		panic("cup: only match players or organizer may link game")
 	}
@@ -260,8 +271,15 @@ func LinkMatch(cur realm, cupID uint64, round int, matchIdx int, gameID uint64) 
 	if gv.Black != m.Black || gv.White != m.White {
 		panic("cup: game players/colors do not match tournament pairing")
 	}
+	if gv.CreatedBlock < t.StartedBlock {
+		panic("cup: game was created before the tournament started")
+	}
+	if gv.TimeMode != tengen.TimeModeDays || gv.TimeoutSeconds != t.DaysPerMove*tengen.SecondsPerDay {
+		panic("cup: game time control does not match tournament")
+	}
 
 	m.GameID = gameID
+	t.LinkedGames[gameID] = true
 	chain.Emit(
 		"CupMatchLinked",
 		"cupID", strconv.FormatUint(cupID, 10),
