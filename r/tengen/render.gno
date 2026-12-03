@@ -101,7 +101,7 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 	form.Select("colorPref", "auto", "description", "Your color", "selected", "true")
 	form.Select("colorPref", "black")
 	form.Select("colorPref", "white")
-	form.Input("opponent", "placeholder", "Optional g1... address (blank = open challenge)")
+	form.Input("opponent", "placeholder", "Optional g1... opponent")
 	form.Input("timeoutBlocks", "type", "number", "value", "1440", "description", "Timeout limit in blocks (1440 ~ 2h)")
 	res.Write(form.String() + "\n")
 	res.Write("</gno-columns>\n\n")
@@ -150,11 +150,10 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 		res.Write("\n")
 	}
 
-	res.Write("<gno-columns>\n")
 	res.Write(md.H2("Top Ladder"))
 	res.Write(renderLeaderboardTable(10))
-	res.Write("\n" + md.Link("Full Ladder →", gRealmPath+":ladder") + "\n")
-	res.Write("<gno-columns-sep>\n")
+	res.Write("\n" + md.Link("Full Ladder →", gRealmPath+":ladder") + "\n\n")
+
 	res.Write(md.H2("Recent Finished Games"))
 	if len(finishedGames) == 0 {
 		res.Write("_No finished games yet._\n")
@@ -176,7 +175,6 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 				" | " + md.Link("SGF", gRealmPath+":sgf/"+idStr) + " |\n")
 		}
 	}
-	res.Write("</gno-columns>\n")
 }
 
 func renderGame(res *mux.ResponseWriter, req *mux.Request) {
