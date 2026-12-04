@@ -20,9 +20,9 @@ Online Go servers go down, lose archives, and shut off ratings when hosting stop
   - Daily tsumego: [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily) · Tournaments: [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup)
   - Engine source on-chain: [https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban)
   - Explorer: [gnoscan realm page](https://gnoscan.io/realms/details?path=gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen&chainId=onyx-1)
-  - **Played on-chain:** 8 games (full game with dead-stone agreement and area scoring, capture and resignation, block-clock timeout, dispute and resume, a live 19x19 correspondence game left open on purpose) and a complete 3-player round-robin cup, each step a real transaction. Every game and its final transaction: [`docs/TESTNET.md`](docs/TESTNET.md).
+  - **Played on-chain:** 8 games (full game with dead-stone agreement and area scoring, capture and resignation, block-clock timeout, dispute and resume, a 55-move 19x19 correspondence game played to resignation) and a complete 3-player round-robin cup, each step a real transaction. Every game and its final transaction: [`docs/TESTNET.md`](docs/TESTNET.md).
 
-- **Try it:** open the live lobby above; watch game #5, a 19x19 correspondence match in progress ([`:game/5`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/5)); or accept game #9, an open 9x9 challenge, from any Adena account on `onyx-1` ([`:game/9`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/9)). [`web/index.html`](web/index.html) connects to the testnet by default.
+- **Try it:** open the live lobby above; replay game #5, a 55-move 19x19 correspondence game won by resignation ([`:game/5`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/5)); or accept game #9, an open 9x9 challenge, from any Adena account on `onyx-1` ([`:game/9`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/9)). [`web/index.html`](web/index.html) connects to the testnet by default.
 - **Run locally (`gnodev` + `gnoweb`):**
   ```sh
   gnodev local ./p/goban ./r/tengen ./r/daily ./r/cup
@@ -49,7 +49,7 @@ Online Go servers go down, lose archives, and shut off ratings when hosting stop
 ### Tengen Lobby & Elo Ladder
 ![Tengen Lobby](docs/screenshots/lobby.png)
 
-### Game #5: 19x19 Correspondence Game in Progress, SVG Board & Move Form
+### Game #5: a 55-move 19x19 Correspondence Game, Final Board and Move History
 ![Tengen Game Board](docs/screenshots/game-board.png)
 
 ### Daily Tsumego Challenge
