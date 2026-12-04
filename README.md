@@ -44,12 +44,12 @@ Online Go servers go down, lose archives, and shut off ratings when hosting stop
 
 ---
 
-## Screenshots (`gnoweb`)
+## Screenshots (`gnoweb`, Onyx testnet, 4 Dec 2026)
 
 ### Tengen Lobby & Elo Ladder
 ![Tengen Lobby](docs/screenshots/lobby.png)
 
-### Active 9x9 Match with SVG Board & One-Click Controls
+### Game #5: 19x19 Correspondence Game in Progress, SVG Board & Move Form
 ![Tengen Game Board](docs/screenshots/game-board.png)
 
 ### Daily Tsumego Challenge
@@ -143,3 +143,7 @@ Gas for a move grows by roughly `0.3M` per stored move because the game record (
 
 - **Gno Standard Library & Official Examples (`gnolang/gno`):** `p/nt/avl/v0`, `p/nt/seqid/v0`, `p/nt/mux/v0`, `p/nt/svg/v0`, `p/nt/ufmt/v0`, `p/nt/uassert/v0`, `p/nt/testutils/v0`, `p/nt/markdown/sanitize/v0`, `p/moul/txlink/v0`, `p/moul/md/v0`, and `p/jeronimoalbi/mdform/v0`.
 - **Classic Public-Domain Go Archives & Tsumego:** 110 public-domain 19th-century Shusaku master game SGFs from [Andries Brouwer's CWI archive](https://homepages.cwi.nl/~aeb/go/games/) (`shusaku.tgz`, games `001`–`111` excluding blank record `030`), the 1846 Ear-Reddening Game, and classic public-domain life-and-death shapes.
+
+## License
+
+[MIT](LICENSE)
