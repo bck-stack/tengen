@@ -1,6 +1,6 @@
-# Tengen — 90–120s Demo Script
+# Tengen — ~110s Demo Script
 
-**Target runtime:** ~105 seconds · **Format:** Screen recording of `gnoweb` + `web/index.html` + Sabaki + terminal
+**Target runtime:** ~110 seconds · **Format:** Screen recording of `gnoweb` + `web/index.html` + Sabaki + terminal
 
 ---
 
