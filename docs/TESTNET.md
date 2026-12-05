@@ -2,11 +2,46 @@
 
 ## Network
 
-- **Chain:** Onyx testnet `onyx-1` (`v1.0.0-rc.0`), RPC `https://rpc.onyx.testnets.gno.land:443`
+- **Chain:** Onyx testnet `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`
 - **Web UI (gnoweb):** https://onyx.testnets.gno.land
 - **Explorer:** [gnoscan](https://gnoscan.io/?chainId=onyx-1)
 
-## Packages (deployed 3 Dec 2026)
+## v2 (current, deployed 5 Dec 2026)
+
+v2 closes a race in dead-stone agreement: `ConfirmDeadStones(gameID, revision)` names the selection it agrees to, and any toggle, dispute or new scoring phase moves the revision, so a confirm sent before the other player's change is refused instead of agreeing to a selection the player never saw. v2 also caps a game at `size*size*3` plies (then scoring starts) and leaves a timeout before both players have moved unrated.
+
+| Package | Live page | Deploy block |
+|---|---|---|
+| `r/tengen/v2` | [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2) | 1639396 |
+| `r/tengen/v2/daily` | [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/daily](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/daily) | 1639398 |
+| `r/tengen/v2/cup` | [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/cup) | 1639399 |
+| `p/goban` | unchanged from v1 (block 1595445) | — |
+
+### Games replayed on v2
+
+All 145 successful and 1 deliberately refused transactions are listed with hash and height in [`testnet-v2-log.json`](testnet-v2-log.json); the replay is [`scripts/replay_v2.py`](../scripts/replay_v2.py).
+
+| Game | Board | Scenario | Result | Transactions | Final transaction |
+|---|---|---|---|---|---|
+| [#1](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/1) | 9x9 | Full game (same moves as v1 #1), two passes; Black marks B5 dead (revision 2); White's confirm built on revision 1 is **refused on chain**; both confirm revision 2, area scoring | **W+6.5** | 28 | [ConfirmDeadStones @ 1639500](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=D17B53E1CC7F4FEA72B565832F91EEC00F60B30820017D399CC9DEBD71DBBDD3) |
+| [#2](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/2) | 9x9 | Corner capture, White resigns | **B+R** | 6 | [Resign @ 1639526](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=018D81047F35DAE41F2B0651529A7E584C75594301C553EEB0D5C8ECA2AA1077) |
+| [#3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/3) | 9x9 | 3-block clock; White never moves; Black claims the timeout: **not rated**, both ratings unchanged | **B+Time** | 4 | [ClaimTimeout @ 1639536](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=37A46021A925E19BCA01E127B710D949ED471D8D64481A8A4DF1946E79EE5DF2) |
+| [#4](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/4) | 9x9 | E5 marked dead, Black disputes, play resumes, both confirm the final revision | **W+7.5** | 14 | [ConfirmDeadStones @ 1639587](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=D7BBB4C9C90CF3831C4001B82C33995407B3D51ABF898F29E977D16E72E573C6) |
+| [#5](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/5) | 19x19 | Correspondence, 3 days per move: the 55 moves of v1 #5 replayed, White resigns | **B+R** | 58 | [Resign @ 1639645](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=388D7D472F3AAF04C0C5BB2E0EE3EDEFCE63B59FD89D8E604A649D8FB61D004B) |
+| [#6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/6) | 9x9 | Onyx Opening Cup round 1 (linked, played and recorded on chain) | **B+R** | 8 | [RecordMatchResult @ 1639717](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=CB97584834A71BB0304DD834B3CC0049C0B7DEE120F29561B52B5566FBBB9656) |
+| [#7](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/7) | 9x9 | Onyx Opening Cup round 2 (linked, played and recorded on chain) | **W+7.5** | 14 | [RecordMatchResult @ 1639731](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=959E8EB166C9931825218857A04CD01092A1CBFC3AC7139ACBE746BF0292BC2E) |
+| [#8](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/8) | 9x9 | Onyx Opening Cup round 3 (linked, played and recorded on chain) | **W+R** | 9 | [RecordMatchResult @ 1639740](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=BE4E23B90968132F881F89D00EA8C925DF613FCAA934ECACE5C0D5FF9B20CD1A) |
+| [#9](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2:game/9) | 9x9 | Open 9x9 correspondence challenge, colors by lot: any account can accept | **Open** | 1 | [CreateCorrespondenceChallenge @ 1639741](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=14F4894DCCCC1B4C70C2B43BB3E7D0BBDD7A9CA01801658C765D55EE3CF2E6B1) |
+
+**The race, on chain:** at block 1639498 White sent `ConfirmDeadStones(1, 1)` after Black had changed the selection to revision 2; the realm refused it with `tengen: the dead-stone selection changed (now revision 2); review it and confirm again` ([transaction](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=51A2C3299435071F3D1EABABC9BC32A078E7D512E970E8E3B4885BA128403EC2)). White then confirmed revision 2.
+
+**Cup:** [Onyx Opening Cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/cup:cup/1), 3-player round-robin, 9x9, komi 7.5, 1 day per move: created, joined, started, three games linked and recorded. Status **Completed**.
+
+## v1 (previous version, 3 Dec 2026)
+
+The v1 packages and their nine games stay on chain at `r/tengen`, `r/tengen/daily` and `r/tengen/cup`.
+
+### v1 packages
 
 | Package | Live page | Deploy block | Deploy tx |
 |---|---|---|---|
@@ -17,7 +52,7 @@
 
 Each package was simulated first (`gnokey maketx addpkg -simulate only`) and then broadcast; `p/goban` used `290M` gas including its test files (the 110 classic games).
 
-## Games played on-chain
+### v1 games
 
 All moves are real `onyx-1` transactions between three test accounts: deployer `g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl`, player 2 `g138lcdzqvfz8t3tnp8qh953qqtv5p3v7n5aemql`, player 3 `g1st3jmvqadpnfw9k5q7gf7ggju758f0gulgj9h9`.
 
@@ -33,7 +68,7 @@ All moves are real `onyx-1` transactions between three test accounts: deployer `
 | [#8](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/8) | 9x9 | Cup round 3: deployer vs player 3, two passes, scored on-chain | **W+7.5** | 12 | [ConfirmDeadStones @ 1595626](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=BDBA548F6CD005AC93104DF439465719EAE5123871D20E983CA4114215457498) |
 | [#9](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/9) | 9x9 | Open 9x9 correspondence challenge (3 days per move, colors by lot): any account can accept it | **Open** | 1 | [CreateCorrespondenceChallenge @ 1595694](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=A2953D5645ECFE9A9629A17B5D9E91EF747478878E3CCE0F437C16AB04C58BB7) |
 
-## Tournament
+### v1 tournament
 
 - [Onyx Opening Cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup:cup/1): 3-player round-robin, 9x9, komi 7.5, 1 day per move. 10 cup transactions (create, join, start, link three games, record three results). Status **Completed**.
 - Each player beat one opponent and lost to the other, plus one bye: a three-way tie on points, SOS and wins, ranked by the final address-order tiebreak.
