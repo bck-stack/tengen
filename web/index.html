@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23d9a54a%22%2F%3E%3Cpath%20d%3D%22M8%2016h16M16%208v16%22%20stroke%3D%22%235a3d12%22%20stroke-width%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%226.5%22%20fill%3D%22%23111317%22%2F%3E%3C%2Fsvg%3E" />
   <title>Tengen — Correspondence Go on Gno.land</title>
   <style>
     :root {
@@ -273,11 +274,25 @@
         method: "abci_query",
         params: { path, data: utf8ToB64(payload), height: "0", prove: false }
       };
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
+      // Reads are safe to repeat: a short network break or a busy node (429/5xx) gets two more tries.
+      let res = null;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 400 * 2 ** (attempt - 1)));
+        try {
+          res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(10000)
+          });
+          if (res.status === 429 || res.status >= 500) { lastErr = new Error("node busy (HTTP " + res.status + ")"); res = null; continue; }
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (!res) throw new Error("the gno.land node did not answer after 3 tries (" + (lastErr && lastErr.message ? lastErr.message : "network error") + ")");
       if (!res.ok) throw new Error("RPC HTTP " + res.status);
       const json = await res.json();
       if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
@@ -384,7 +399,7 @@
 
         $("boardHint").textContent = `Loaded ${currentSize}x${currentSize} Game #${gameId}. Click an intersection to play.`;
       } catch (err) {
-        $("boardHint").textContent = "Query error: " + err.message;
+        $("boardHint").textContent = `Could not load game #${gameId}: ` + err.message;
       }
     }
 
@@ -396,7 +411,7 @@
         $("gameIdInput").value = String(Math.max(1, id));
         await loadGame(Math.max(1, id));
       } catch (err) {
-        $("boardHint").textContent = "Could not query GameCount(): " + err.message;
+        $("boardHint").textContent = "Could not load the latest game: " + err.message;
       }
     }
 
