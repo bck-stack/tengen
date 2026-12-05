@@ -326,7 +326,7 @@ func TestRenderSnapshotsAllRoutes(cur realm, t *testing.T) {
 	PlayMove(cross(cur), gid2, "E5")
 
 	home := Render("")
-	uassert.True(t, strings.Contains(home, "Tengen — Permanent Correspondence Go"))
+	uassert.True(t, strings.Contains(home, "Tengen: Go, in Go, on Gno"))
 	uassert.True(t, strings.Contains(home, `exec="CreateChallenge"`))
 	uassert.True(t, strings.Contains(home, `exec="CreateCorrespondenceChallenge"`))
 	uassert.True(t, strings.Contains(home, "#"+strconv.FormatUint(gid1, 10)))
@@ -388,7 +388,7 @@ func Test19x19MatchAndScoringRender(cur realm, t *testing.T) {
 	// 19x19 game page should NOT embed the 9x9 link grid, should embed PlayMove form.
 	g19 := Render("game/" + strconv.FormatUint(gid, 10))
 	uassert.True(t, strings.Contains(g19, "19x19"))
-	uassert.True(t, strings.Contains(g19, `exec="PlayMove"`))
+	uassert.True(t, strings.Contains(g19, `exec="PlayMoveWithNote"`))
 	uassert.False(t, strings.Contains(g19, "One-Click Move Grid (9x9)"))
 
 	// Pass twice into Scoring and check scoring UI.

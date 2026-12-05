@@ -17,10 +17,10 @@ import (
 )
 
 const (
-	realmPkgPath = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2"
-	gRealmPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2"
-	gDailyPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/daily"
-	gCupPath     = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/cup"
+	realmPkgPath = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3"
+	gRealmPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3"
+	gDailyPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/daily"
+	gCupPath     = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup"
 )
 
 var (
@@ -36,6 +36,7 @@ func init() {
 	games = avl.NewTree()
 	players = avl.NewTree()
 	initRouter()
+	buildLobbyAnimation()
 }
 
 // CreateChallenge opens a new block-timed Go match challenge, either open to
@@ -203,7 +204,28 @@ func AcceptChallenge(cur realm, gameID uint64) {
 
 // PlayMove executes a stone placement (e.g. "D4") or "PASS" for the active player.
 func PlayMove(cur realm, gameID uint64, coord string) {
-	caller := cur.Previous().Address()
+	playMove(cur.Previous().Address(), gameID, coord, "")
+}
+
+// PlayMoveWithNote plays a move and records the player's one-line note about it
+// (at most MaxNoteRunes characters), shown next to the move on the game page.
+// AI agents use it to explain each move; people can use it as a game diary.
+func PlayMoveWithNote(cur realm, gameID uint64, coord string, note string) {
+	playMove(cur.Previous().Address(), gameID, coord, cleanNote(note))
+}
+
+// MaxNoteRunes is the longest move note the realm accepts.
+const MaxNoteRunes = 160
+
+func cleanNote(note string) string {
+	note = strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(note, "\r", " "), "\n", " "))
+	if len([]rune(note)) > MaxNoteRunes {
+		panic("tengen: a move note can be at most " + strconv.Itoa(MaxNoteRunes) + " characters")
+	}
+	return note
+}
+
+func playMove(caller address, gameID uint64, coord string, note string) {
 	g := mustGetGame(gameID)
 	if g.Status != StatusActive {
 		panic("tengen: game is not active")
@@ -220,6 +242,12 @@ func PlayMove(cur realm, gameID uint64, coord string) {
 	captured, err := g.Board.PlayCoord(coord)
 	if err != nil {
 		panic(err.Error())
+	}
+	if note != "" || len(g.Notes) > 0 {
+		for len(g.Notes) < g.Board.MoveCount()-1 {
+			g.Notes = append(g.Notes, "")
+		}
+		g.Notes = append(g.Notes, note)
 	}
 
 	g.LastMoveBlock = runtime.ChainHeight()
@@ -252,7 +280,30 @@ func PlayMove(cur realm, gameID uint64, coord string) {
 
 // Pass passes the current player's turn. Two consecutive passes enter scoring.
 func Pass(cur realm, gameID uint64) {
-	PlayMove(cur, gameID, "PASS")
+	playMove(cur.Previous().Address(), gameID, "PASS", "")
+}
+
+// SetName gives the caller's address a display name (2-32 letters, digits,
+// spaces and . _ - ( ) ' characters) shown instead of the address on every page.
+// An empty name removes it.
+func SetName(cur realm, name string) {
+	caller := cur.Previous().Address()
+	name = strings.TrimSpace(name)
+	if name != "" {
+		if len(name) < 2 || len(name) > 32 {
+			panic("tengen: a name must be 2 to 32 characters")
+		}
+		for _, r := range name {
+			ok := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') ||
+				r == ' ' || r == '.' || r == '_' || r == '-' || r == '(' || r == ')' || r == '\''
+			if !ok {
+				panic("tengen: a name may use letters, digits, spaces and . _ - ( ) '")
+			}
+		}
+	}
+	p := ensurePlayer(caller)
+	p.Name = name
+	chain.Emit("NameSet", "player", caller.String(), "name", name)
 }
 
 // Resign concedes an active or scoring game to the opponent.
@@ -618,6 +669,44 @@ func GetGameSVG(gameID uint64) string {
 	return goban.RenderSVG(g.Board, opts)
 }
 
+// GetLegalMoves lists every legal move for the side to play in an active game,
+// as space-separated coordinates ("PASS" is always legal and is not listed).
+// It returns "" when the game is not in play. Bots and AI agents use it to stay legal.
+func GetLegalMoves(gameID uint64) string {
+	g := mustGetGame(gameID)
+	if g.Status != StatusActive {
+		return ""
+	}
+	pts := g.Board.LegalMoves()
+	out := make([]string, 0, len(pts))
+	for _, p := range pts {
+		out = append(out, goban.FormatCoord(p, g.Size))
+	}
+	return strings.Join(out, " ")
+}
+
+// GetBoardText returns the position as text (X black, O white, . empty) with
+// column letters and row numbers, for agents that read the board as text.
+func GetBoardText(gameID uint64) string {
+	return goban.RenderASCII(mustGetGame(gameID).Board)
+}
+
+// GetMoveNotes returns one line per noted move: "<move number> <note>".
+func GetMoveNotes(gameID uint64) string {
+	g := mustGetGame(gameID)
+	var sb strings.Builder
+	for i, n := range g.Notes {
+		if n == "" {
+			continue
+		}
+		sb.WriteString(strconv.Itoa(i + 1))
+		sb.WriteByte(' ')
+		sb.WriteString(n)
+		sb.WriteByte('\n')
+	}
+	return sb.String()
+}
+
 // GetPlayer returns a read-only snapshot of an address's rating and record.
 func GetPlayer(addr address) PlayerView {
 	if val := players.Get(addr.String()); val != nil {
@@ -629,6 +718,7 @@ func GetPlayer(addr address) PlayerView {
 			Losses:      p.Losses,
 			Draws:       p.Draws,
 			GamesPlayed: len(p.GameIDs),
+			Name:        p.Name,
 		}
 	}
 	return PlayerView{

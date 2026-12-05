@@ -25,6 +25,11 @@ func initRouter() {
 	router.HandleFunc("challenge", renderChallengeHome)
 	router.HandleFunc("challenge/{addr}", renderChallengePage)
 	router.HandleFunc("ladder", renderLadder)
+	router.HandleFunc("classics", renderClassics)
+	router.HandleFunc("classic/{slug}", renderClassic)
+	router.HandleFunc("classic/{slug}/play", renderClassicPlay)
+	router.HandleFunc("classic/{slug}/sgf", renderClassicSGF)
+	router.HandleFunc("agents", renderAgents)
 	router.SetNotFoundHandler(func(res *mux.ResponseWriter, req *mux.Request) {
 		res.Write(md.H1("Not Found"))
 		res.Write("Unknown path `" + sanitize.InlineText(req.Path) + "`. ")
@@ -44,7 +49,17 @@ func playerLink(a address) string {
 	if a == "" {
 		return "_Open_"
 	}
-	return md.Link(shortAddr(a), gRealmPath+":player/"+a.String())
+	return md.Link(displayName(a), gRealmPath+":player/"+a.String())
+}
+
+// displayName is the player's chosen name, or the shortened address.
+func displayName(a address) string {
+	if val := players.Get(a.String()); val != nil {
+		if n := val.(*Player).Name; n != "" {
+			return sanitize.InlineText(n)
+		}
+	}
+	return shortAddr(a)
 }
 
 func gameLink(id uint64, label string) string {
@@ -65,6 +80,8 @@ func renderNav() string {
 		md.Link("Tournaments", gCupPath),
 		md.Link("Challenge Me", gRealmPath+":challenge"),
 		md.Link("Daily Tsumego", gDailyPath),
+		md.Link("Classic Games", gRealmPath+":classics"),
+		md.Link("AI Agents", gRealmPath+":agents"),
 	}, " · ") + "\n\n"
 }
 
@@ -104,9 +121,34 @@ func formatRemainingClock(g *Game) (string, bool) {
 }
 
 func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
-	res.Write(md.H1("Tengen — Permanent Correspondence Go"))
-	res.Write("> *A Go game server that can never go offline.* Play correspondence matches over days or fast block-timed games; every stone, capture, ko, and Elo rating lives on Gno.land forever.\n\n")
+	res.Write(md.H1("Tengen: Go, in Go, on Gno"))
+	res.Write("> *A Go server that can never go offline.* Every stone, capture, ko and rating is a Gno.land transaction; the chain is the referee.\n\n")
 	res.Write(renderNav())
+
+	// First screen: a famous game playing itself, then the three ways in.
+	if lobbyAnimation != "" {
+		res.Write(lobbyAnimation + "\n\n")
+		res.Write("*Shusaku vs Gennan Inseki, 1846: all 325 moves, replayed from the record by the same rules engine that referees your games. Watch for move 127, " +
+			md.Link("the ear-reddening move", gRealmPath+":classic/"+lobbyGameSlug+"?move=127") + ".*\n\n")
+	}
+	res.Write("<gno-columns>\n")
+	res.Write(md.H3("Play now"))
+	res.Write(gnoButton(RealmLink.Call("CreateChallenge", "size", "9", "komiTenths", "75", "colorPref", "auto", "opponent", houseBotAddr, "timeoutBlocks", "1440"), "Play the house bot (9x9)", "success") + "\n\n")
+	res.Write("GNU Go accepts within seconds and answers every move on chain. Needs the Adena wallet and a little testnet GNOT.\n\n")
+	res.Write("<gno-columns-sep>\n")
+	res.Write(md.H3("Watch"))
+	if id, ok := latestAnnotatedGame(); ok {
+		res.Write("- " + gameLink(id, "Game #"+strconv.FormatUint(id, 10)) + ": each move with its player's one-line reason, on chain\n")
+	}
+	res.Write("- " + md.Link("111 classic games", gRealmPath+":classics") + ", move by move\n")
+	res.Write("- " + md.Link("Live games and the ladder", gRealmPath+"#live-games") + "\n\n")
+	res.Write("<gno-columns-sep>\n")
+	res.Write(md.H3("Build"))
+	res.Write("- " + md.Link("AI agents", gRealmPath+":agents") + ": legal moves, the board as text and move notes, one query each\n")
+	res.Write("- `p/goban` (rules) and `p/kifu` (classic games): packages any realm can import\n")
+	res.Write("</gno-columns>\n\n")
+	res.Write(md.HorizontalRule())
+	res.Write(md.H2("Start a game"))
 
 	// Collect games by status (newest first).
 	var openGames, activeGames, finishedGames []*Game
@@ -301,9 +343,10 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 
 	case StatusActive:
 		res.Write(md.H3("Play a Move"))
-		moveForm := mdform.New("exec", "PlayMove")
+		moveForm := mdform.New("exec", "PlayMoveWithNote")
 		moveForm.Input("gameID", "value", idStr, "readonly", "true")
 		moveForm.Input("coord", "placeholder", "e.g. D4, Q16, or PASS", "required", "true")
+		moveForm.Input("note", "placeholder", "Optional: why this move? (shown next to it)")
 		res.Write(moveForm.String() + "\n\n")
 		res.Write(gnoButton(RealmLink.Call("Pass", "gameID", idStr), "Pass Turn", "note") + " ")
 		res.Write(gnoButton(RealmLink.Call("Resign", "gameID", idStr), "Resign", "caution outline") + " ")
@@ -361,28 +404,9 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 		res.Write(renderClickableGrid9x9(g, idStr) + "\n")
 	}
 
-	// Move list.
+	// Move list, with the players' notes when they wrote any.
 	res.Write(md.H3("Move History (" + strconv.Itoa(g.Board.MoveCount()) + " moves)"))
-	if len(g.Board.Moves) == 0 {
-		res.Write("_No moves played yet._\n")
-	} else {
-		var sb strings.Builder
-		for i, mv := range g.Board.Moves {
-			if i > 0 {
-				sb.WriteString(" · ")
-			}
-			sb.WriteString(strconv.Itoa(i + 1))
-			sb.WriteString(". ")
-			sb.WriteString(mv.Color.Char())
-			sb.WriteByte(' ')
-			if mv.Pass {
-				sb.WriteString("PASS")
-			} else {
-				sb.WriteString(goban.FormatCoord(mv.Point, g.Size))
-			}
-		}
-		res.Write(sb.String() + "\n")
-	}
+	res.Write(renderMoveHistory(g))
 }
 
 func renderClickableGrid9x9(g *Game, idStr string) string {

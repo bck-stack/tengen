@@ -77,11 +77,14 @@ type Game struct {
 	Score           *goban.ScoreResult
 	Result          string
 	Winner          address
+	// Notes[i] is the player's one-line note for move i+1 ("" when none).
+	Notes []string
 }
 
 // Player stores rating and match history for an address.
 type Player struct {
 	Addr    address
+	Name    string // optional display name set by the player
 	Rating  int
 	Wins    int
 	Losses  int
@@ -127,4 +130,5 @@ type PlayerView struct {
 	Losses      int
 	Draws       int
 	GamesPlayed int
+	Name        string
 }
