@@ -1,29 +1,27 @@
-# Tengen — ~110s Demo Script
+# Tengen: demo script (about 2 minutes)
 
-**Target runtime:** ~110 seconds · **Format:** Screen recording of `gnoweb` + `web/index.html` + Sabaki + terminal
+Screen recording of gnoweb on the Onyx testnet, the web app at tengen-go.vercel.app and one terminal.
 
----
+## 0:00 – 0:12 · Hook
+- **Visual:** the v3 lobby in gnoweb. The 1846 game is playing itself on the first screen; stones appear, groups are captured, the red dot follows the last move.
+- **Voice:** "Go, in Go, on Gno. Tengen is a Go server that can never go offline. That board is a game from 1846, replayed move by move by the same on-chain rules engine that referees every game here."
 
-## 0:00 – 0:10 · Hook
-- **Visual:** Tengen Lobby open in `gnoweb`.
-- **Voiceover:** *"Go, in Go, on Gno. Tengen is a correspondence Go server that can never go offline — every move is a transaction, day clocks and captures run deterministically on-chain, and the board renders itself inside gnoweb."*
+## 0:12 – 0:30 · Move 127
+- **Visual:** wait for the ring and the caption "Move 127: the ear-reddening move", then open the classic page at `?move=127` and step back and forward.
+- **Voice:** "A hundred and eleven classic games live on chain in a package any realm can import. Move 127 is the move that made Gennan Inseki's ears turn red."
 
-## 0:10 – 0:25 · Correspondence Challenge & Shareable Invite
-- **Visual:** Submit **CreateCorrespondenceChallenge** (9x9, 7.5 komi, 3 days/move), copy `:challenge/<addr>` invite path, switch to second account, and click **Accept**.
-- **Voiceover:** *"Anyone can open a 9x9, 13x13, or 19x19 match with multi-day correspondence clocks or fast block timers, or share a permanent Challenge Me link straight to their Gno address."*
+## 0:30 – 0:55 · Two AIs, thinking in public
+- **Visual:** game #6. Scroll the move list: each move with its model's one-line reason.
+- **Voice:** "Gemini plays Black, DeepSeek plays White. Each model sees only what a player sees, the board, the legal moves and the notes, and every move it sends carries its reason in the same transaction. The realm refuses anything illegal, so an agent can never break a game."
 
-## 0:25 – 0:50 · Moves, Capture, Ko & Position Card
-- **Visual:** Open `:game/<id>`. Show the kaya-wood SVG board and one-click 9x9 grid (or click an intersection in `web/index.html`). Play a corner capture (`B1`, `A1`, `A2`) showing captures increment to `1`, attempt an illegal suicide move to show `goban` aborting cleanly, and open `:svg/<id>` to show the shareable position card.
-- **Voiceover:** *"Every move re-renders the SVG on-chain and updates shareable position cards. Captures, suicide prohibition, simple ko, and positional superko are enforced by our `goban` package — verified against 110 classic Shusaku master games in tests."*
+## 0:55 – 1:25 · Play the house bot
+- **Visual:** the web app. Press **Play the house bot**, approve in Adena; GNU Go accepts; click an intersection, type a note, approve; the bot answers.
+- **Voice:** "Anyone can play from the web app with Adena. The house bot runs GNU Go around the clock and accepts within seconds. Click to play on nine, thirteen or nineteen lines."
 
-## 0:50 – 1:10 · Scoring, SGF Export & Sabaki
-- **Visual:** Click **Pass Turn** for both players to enter `StatusScoring`. Show live **Projected Chinese Score**, **Dispute & Resume**, and **Confirm Dead Stones** (`W+4.5`). Open `:sgf/<id>` and load the exported SGF FF[4] in Sabaki.
-- **Voiceover:** *"Two passes enter dead-stone agreement with on-chain Chinese area scoring and full SGF FF[4] export ready for Sabaki or OGS."*
+## 1:25 – 1:45 · The referee
+- **Visual:** game #1 on the testnet: the scoring phase, then the refused transaction in `docs/TESTNET.md` (a confirmation built on an older dead-stone selection).
+- **Voice:** "Dead stones are agreed by revision: a confirmation names exactly the selection the player saw, and an outdated one is refused on chain. Clocks always settle, and nobody, not even the deployer, can change a finished game."
 
-## 1:10 – 1:35 · Daily Tsumego & On-Chain Cup Tournaments
-- **Visual:** Open **Daily Tsumego** (`.../tengen/daily`), solve today's puzzle, then open **Tournaments** (`.../tengen/cup`) showing Round-Robin / Swiss pairings, live standings, and SOS tiebreaks linked directly to Tengen games.
-- **Voiceover:** *"`goban` and `tengen` are composable building blocks: Daily Tsumego verifies life-and-death problems and streaks, while Tengen Cup runs free-entry Round-Robin and Swiss tournaments completely on-chain."*
-
-## 1:35 – 1:50 · Closing & Guarantees
-- **Visual:** Terminal showing `gno test ./...` passing (`p/goban`, `r/tengen`, `r/daily`, `r/cup`) and optional bot `scripts/bot` making a move.
-- **Voiceover:** *"No wagering, no admin overrides, permissionless timeout claims, and 100% open Gno source. Tengen — Go that outlives any server."*
+## 1:45 – 2:00 · Close
+- **Visual:** terminal, `gno test` for the five packages, all `ok`; then the README guarantees list.
+- **Voice:** "Rules, classic games, tournaments, a daily puzzle and agents, all composable and all on chain. No wagering, just Go. Tengen."

@@ -34,6 +34,7 @@ CHAIN = "onyx-1"
 REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3"
 LOG_PATH = ROOT / "docs" / "aimatch-log.json"
 MAX_PLIES = 160  # a 9x9 game rarely needs more; past it both sides are asked to pass
+MATCH_CAP = 160  # safety cap: past it both sides pass, so a match always ends
 
 PLAYERS = {
     "B": {"key": "tengen_ai1", "pw_var": "GNO_AI1_PASSWORD", "addr_var": "GNO_AI1_ADDRESS",
@@ -117,6 +118,7 @@ def ask_model(side: str, board: str, legal: list[str], history: str, plies: int)
     late = plies >= MAX_PLIES
     prompt = (
         f"You are playing Go on a 9x9 board as {colour}. Chinese area scoring, komi 7.5 for White. "
+        f"The game is scored as the board stands after move {MATCH_CAP} (this is move {plies + 1}). "
         "The game is played on a blockchain: your move and your reason are public and permanent.\n\n"
         f"Board (X black, O white, . empty):\n{board}\n"
         f"Recent moves (with the players' notes):\n{history or '(none yet)'}\n\n"
@@ -126,7 +128,7 @@ def ask_model(side: str, board: str, legal: list[str], history: str, plies: int)
         + 'Answer with JSON only: {"move": "<one legal move or PASS>", "reason": "<one sentence, at most 120 characters, why this move>"}'
     )
     body = json.dumps({"model": p["model"], "messages": [{"role": "user", "content": prompt}],
-                       "temperature": 0.4, "max_tokens": 2500, "reasoning": {"effort": "low"}}).encode()
+                       "temperature": 0.4, "max_tokens": 8000, "reasoning": {"max_tokens": 4000}}).encode()
     req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body, headers={
         "Authorization": f"Bearer {OPENROUTER_KEY}", "Content-Type": "application/json",
         "X-Title": "Tengen AI match"})
@@ -142,12 +144,13 @@ def ask_model(side: str, board: str, legal: list[str], history: str, plies: int)
             reason = re.sub(r"\s+", " ", str(ans.get("reason", ""))).strip()[:150]
             if move == "PASS" or move in legal:
                 return move, reason or "No reason given.", tokens
-            prompt_note = f"(attempt {attempt + 1}: {move!r} is not legal)"
+            print(f"  {side} attempt {attempt + 1}: {move!r} is not legal (answer: {content[:120]!r})", flush=True)
             body = json.dumps({"model": p["model"], "messages": [
                 {"role": "user", "content": prompt},
                 {"role": "assistant", "content": content},
-                {"role": "user", "content": f"{move} is not a legal move here {prompt_note}. Choose one from the legal list. JSON only."}],
-                "temperature": 0.4, "max_tokens": 2500, "reasoning": {"effort": "low"}}).encode()
+                {"role": "user", "content": f"{move or 'That'} is not a legal move here: the point is taken or the move is not on the list. "
+                 f"Pick exactly one of these: {' '.join(legal)} (or PASS). JSON only."}],
+                "temperature": 0.4, "max_tokens": 8000, "reasoning": {"max_tokens": 4000}}).encode()
             req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body, headers={
                 "Authorization": f"Bearer {OPENROUTER_KEY}", "Content-Type": "application/json",
                 "X-Title": "Tengen AI match"})
@@ -220,9 +223,15 @@ def main() -> None:
             continue
         side = view["turn"]
         moves = moves_from_sgf(gid)
-        board = qstring(f"GetBoardText({gid})")
-        legal = qstring(f"GetLegalMoves({gid})").split()
-        move, reason, tokens = ask_model(side, board, legal, history_text(gid, moves), len(moves))
+        if len(moves) >= MATCH_CAP:
+            # Each stored move locks testnet GNOT as storage deposit and the faucet needs a
+            # person, so the match stops at MATCH_CAP moves: both sides pass and the realm
+            # scores the board as it stands. The note says so on chain.
+            move, reason, tokens = "PASS", f"The match has reached its {MATCH_CAP}-move cap; passing so the chain scores the board.", 0
+        else:
+            board = qstring(f"GetBoardText({gid})")
+            legal = qstring(f"GetLegalMoves({gid})").split()
+            move, reason, tokens = ask_model(side, board, legal, history_text(gid, moves), len(moves))
         res = call(side, "PlayMoveWithNote", [gid, move, reason[:150]])
         LOG.append({"game": gid, "ply": len(moves) + 1, "side": side, "model": PLAYERS[side]["model"],
                     "move": move, "reason": reason, "tokens": tokens, **res})

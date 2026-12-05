@@ -6,7 +6,44 @@
 - **Web UI (gnoweb):** https://onyx.testnets.gno.land
 - **Explorer:** [gnoscan](https://gnoscan.io/?chainId=onyx-1)
 
-## v2 (current, deployed 5 Dec 2026)
+## v3 (current, deployed 6 Dec 2026)
+
+v3 adds move notes (`PlayMoveWithNote`: the reason for a move, stored with it), player names (`SetName`), queries for agents (`GetLegalMoves`, `GetBoardText`, `GetMoveNotes`), the classic games library `p/kifu` with step-through pages, and a lobby whose first screen is the 1846 ear-reddening game playing itself.
+
+| Package | Live page | Deploy block | Deploy transaction |
+|---|---|---|---|
+| `p/kifu` | [/p/…/kifu](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/kifu) | 1651509 | [D19659791FFC…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=D19659791FFCA2FDA0621B907B8FA84DC4D77213F00109FDFC7887A627A3D251) |
+| `r/tengen/v3` | [/r/…/tengen/v3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) | 1651580 | [3263749646ED…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=3263749646ED40DDFDB800FCF7BC198AA0798D0DA5B24EED70F4D8DE3C0E916A) |
+| `r/tengen/v3/daily` | [/r/…/tengen/v3/daily](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/daily) | 1651513 | [A1ED4B358074…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=A1ED4B358074E1506CFD8E79FCBD3E1787FA3B41C162AC0A126B9D05395FC4FB) |
+| `r/tengen/v3/cup` | [/r/…/tengen/v3/cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup) | 1651596 | [3CB1821D76E7…](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=3CB1821D76E72F4F2CC0CBF1FF92E28731CD6255F673FB078AE303D80FDDEE0F) |
+| `p/goban` | unchanged from v1 (block 1595445) | | |
+
+**Enabling on Onyx.** Onyx now parks every new package until an approver enables it. The first v3 upload (block 1651512) drew the lobby animation in `init`; measured on a local node, that `init` costs about 1.6 billion gas, and the package was not enabled. The second upload (block 1651580) moves the drawing into its own transaction and was enabled within a minute; the tournament realm, which imports v3, was uploaded again after it (block 1651596). The lobby board was then drawn on chain once: [`DrawLobbyBoard` @ 1651611](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=D521F83313251053B5E32EE3DD4B9345F95D98935840C9D0662460CEABBB1EDD), 1,634,689,142 gas.
+
+### Games on v3
+
+Every transaction is listed with hash and height in [`testnet-v3-games-log.json`](testnet-v3-games-log.json) (move points written as SGF points, e.g. `ee` = E5 on 9x9) (replay: [`scripts/replay_v3.py`](../scripts/replay_v3.py)) and, for the AI match, [`aimatch-log.json`](aimatch-log.json).
+
+| Game | Board | Scenario | Result | Final transaction |
+|---|---|---|---|---|
+| [#1](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/1) | 9x9 | Full game, two passes; Black marks B5 dead (revision 2); White's confirm built on revision 1 is **refused on chain**; both confirm revision 2, area scoring | **W+6.5** | [ConfirmDeadStones @ 1651653](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=F8292EF57BB4E48EE31760AEED72B5CDD5AB6A55F9B959D79932ECD7F66D6515) |
+| [#2](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/2) | 9x9 | Corner capture, White resigns | **B+R** | [Resign @ 1651659](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=042D9EA8DD10E42F8CC512D305A93965757C4799EC3015E23B45C6983664A958) |
+| [#3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/3) | 9x9 | 3-block clock; White never moves; Black claims the timeout: **not rated** | **B+Time** | [ClaimTimeout @ 1651669](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=9DEF159E79E72745416195568E1BD1D74364D38568715B13882908532B15AE30) |
+| [#4](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/4) | 9x9 | E5 marked dead, Black disputes, play resumes, both confirm the final revision | **W+7.5** | [ConfirmDeadStones @ 1651683](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=1EB0C824EF46B13E2FB50AE93CE510036D605CBEBD8E96D89B87A03B02B4AC16) |
+| [#5](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/5) | 19x19 | Correspondence, 3 days per move: 55 moves, White resigns | **B+R** | [Resign @ 1651767](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=EB0DC21D616CD0F1597DA5D483DAC6C3B7BE4F609F708610C14994A5BAFDF379) |
+| [#6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/6) | 9x9 | **AI match:** Gemini 3.1 Flash Lite (Black) vs DeepSeek V4 Flash (White), every move with its model's reason (`PlayMoveWithNote`) | AIMATCH_RESULT | AIMATCH_FINAL |
+| [#7](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/7) | 9x9 | Onyx Opening Cup round 1 | **B+R** | [RecordMatchResult @ 1651780](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=66F893D9201B0B155B9BCF2B35049ACA0FD3766CBAB587067ACACE420170254C) |
+| [#8](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/8) | 9x9 | Onyx Opening Cup round 2 | **W+7.5** | [RecordMatchResult @ 1651794](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=30AC66F016CF8D660ED6DBDF10ACF910C2C1D9DFDC6BA1E791D9E2A6B779D889) |
+| [#9](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/9) | 9x9 | Onyx Opening Cup round 3 | **W+R** | [RecordMatchResult @ 1651805](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=4B55705684D61C63D7D4E2C49D4E2ED3AD08D4EDEC3FAA4BE99B2C9C89333A6C) |
+| [#10](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/10) | 9x9 | Open correspondence challenge, colours by lot: the house bot (GNU Go) accepted it within seconds and answers every move | **In play** | [CreateCorrespondenceChallenge @ 1651806](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=BBA60C5D1F88806C7823942334D8FE2CA87A22FB25B9E430DCBFF971B686E60A) |
+
+**The race, on chain:** at block 1651651 White sent `ConfirmDeadStones(1, 1)` after Black had changed the selection to revision 2; the realm refused it with `tengen: the dead-stone selection changed (now revision 2); review it and confirm again` ([transaction](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=623EFB908E51722097432CC1DE79A5437E37D39EA8FE44F08D6F2D2307874AD6)).
+
+**Cup:** [Onyx Opening Cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup:cup/1), 3-player round-robin, 9x9, komi 7.5, 1 day per move: created, joined, started, three games linked and recorded. Status **Completed**.
+
+**Replay note:** game #5 stopped once at move 50 when the second test account ran out of testnet GNOT (the failed attempt is in the log); after a transfer from the deployer the replay continued from the moves already on chain.
+
+## v2 (previous version, 5 Dec 2026)
 
 v2 closes a race in dead-stone agreement: `ConfirmDeadStones(gameID, revision)` names the selection it agrees to, and any toggle, dispute or new scoring phase moves the revision, so a confirm sent before the other player's change is refused instead of agreeing to a selection the player never saw. v2 also caps a game at `size*size*3` plies (then scoring starts) and leaves a timeout before both players have moved unrated.
 
