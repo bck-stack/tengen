@@ -96,7 +96,21 @@ func TestAgentQueries(cur realm, t *testing.T) {
 
 func TestLobbyAndClassicPages(cur realm, t *testing.T) {
 	resetRealm()
+	lobbyAnimation = ""
+	before := Render("")
+	uassert.True(t, strings.Contains(before, "The lobby board has not been drawn yet"))
+	uassert.True(t, strings.Contains(before, "DrawLobbyBoard"))
+
+	alice, _, _ := testAddrs()
+	testing.SetRealm(testing.NewUserRealm(alice))
+	DrawLobbyBoard(cross(cur))
+	drawn := lobbyAnimation
+	uassert.True(t, len(drawn) > 50000)
+	DrawLobbyBoard(cross(cur)) // a second call changes nothing
+	uassert.Equal(t, drawn, lobbyAnimation)
+
 	home := Render("")
+	uassert.False(t, strings.Contains(home, "has not been drawn yet"))
 	uassert.True(t, strings.Contains(home, "Shusaku vs Gennan Inseki, 1846"))
 	uassert.True(t, strings.Contains(home, "data:image/svg+xml;base64,"))
 	uassert.True(t, strings.Contains(home, "Play the house bot (9x9)"))

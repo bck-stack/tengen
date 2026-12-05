@@ -42,7 +42,7 @@ PW = password()
 
 def addpkg(pkgpath: str, pkgdir: str, *, simulate: bool, gas: int) -> str:
     cmd = [GNOKEY, "maketx", "addpkg", "-pkgpath", pkgpath, "-pkgdir", str(ROOT / pkgdir),
-           "-gas-fee", f"{gas // 1000}ugnot", "-gas-wanted", str(gas), "-max-deposit", "60000000ugnot",
+           "-gas-fee", f"{gas // 1000 + 1}ugnot", "-gas-wanted", str(gas), "-max-deposit", "60000000ugnot",
            "-insecure-password-stdin", "-broadcast", "-chainid", CHAIN, "-remote", REMOTE]
     if simulate:
         cmd += ["-simulate", "only"]

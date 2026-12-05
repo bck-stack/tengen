@@ -130,6 +130,9 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 		res.Write(lobbyAnimation + "\n\n")
 		res.Write("*Shusaku vs Gennan Inseki, 1846: all 325 moves, replayed from the record by the same rules engine that referees your games. Watch for move 127, " +
 			md.Link("the ear-reddening move", gRealmPath+":classic/"+lobbyGameSlug+"?move=127") + ".*\n\n")
+	} else {
+		res.Write("*The lobby board has not been drawn yet: " + md.Link("draw it", RealmLink.Call("DrawLobbyBoard")) +
+			" (one transaction, anyone can send it) or " + md.Link("step through the ear-reddening game", gRealmPath+":classic/"+lobbyGameSlug+"?move=127") + ".*\n\n")
 	}
 	res.Write("<gno-columns>\n")
 	res.Write(md.H3("Play now"))

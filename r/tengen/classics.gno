@@ -17,9 +17,24 @@ const (
 	earMove       = 127
 )
 
-// lobbyAnimation is the ear-reddening game drawn once, when the realm is
-// deployed, as a self-playing SVG; the lobby shows it on every visit.
+// lobbyAnimation is the ear-reddening game drawn once on chain as a
+// self-playing SVG; the lobby shows it on every visit.
 var lobbyAnimation string
+
+// DrawLobbyBoard replays the ear-reddening game through p/goban and stores it as
+// the lobby's self-playing board. Drawing costs about 1.6 billion gas, too much
+// for a package's init, so it is its own transaction: the first call draws, any
+// later call does nothing.
+func DrawLobbyBoard(cur realm) {
+	_ = cur
+	if lobbyAnimation != "" {
+		return
+	}
+	buildLobbyAnimation()
+	if lobbyAnimation == "" {
+		panic("tengen: the lobby board could not be drawn")
+	}
+}
 
 func buildLobbyAnimation() {
 	rec, err := kifu.Get(lobbyGameSlug)

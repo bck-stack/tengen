@@ -36,7 +36,6 @@ func init() {
 	games = avl.NewTree()
 	players = avl.NewTree()
 	initRouter()
-	buildLobbyAnimation()
 }
 
 // CreateChallenge opens a new block-timed Go match challenge, either open to
