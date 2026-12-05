@@ -53,7 +53,7 @@ func TestScoringActionsOutsideScoringAbort(cur realm, t *testing.T) {
 	gid := startGame(cur, 75, 20)
 	testing.SetRealm(testing.NewUserRealm(alice))
 	uassert.AbortsWithMessage(t, cur, "tengen: game is not in scoring phase", func() { MarkDeadGroup(cross(cur), gid, "E5") })
-	uassert.AbortsWithMessage(t, cur, "tengen: game is not in scoring phase", func() { ConfirmDeadStones(cross(cur), gid) })
+	uassert.AbortsWithMessage(t, cur, "tengen: game is not in scoring phase", func() { ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision) })
 	uassert.AbortsWithMessage(t, cur, "tengen: game is not in scoring phase", func() { DisputeDeadStones(cross(cur), gid) })
 }
 
@@ -71,7 +71,7 @@ func TestOnlyPlayersCanTouchScoring(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(charlie))
 	uassert.AbortsWithMessage(t, cur, "tengen: only players can mark dead stones", func() { MarkDeadGroup(cross(cur), gid, "E5") })
-	uassert.AbortsWithMessage(t, cur, "tengen: caller is not a player in this game", func() { ConfirmDeadStones(cross(cur), gid) })
+	uassert.AbortsWithMessage(t, cur, "tengen: caller is not a player in this game", func() { ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision) })
 	uassert.AbortsWithMessage(t, cur, "tengen: only players can dispute dead stones", func() { DisputeDeadStones(cross(cur), gid) })
 	uassert.AbortsWithMessage(t, cur, "tengen: game is not active", func() { PlayMove(cross(cur), gid, "A1") })
 }
@@ -134,9 +134,9 @@ func TestScoredGameSVGShowsTerritory(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Pass(cross(cur), gid)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 
 	gv := GetGame(gid)
 	uassert.Equal(t, "B+73.5", gv.Result)

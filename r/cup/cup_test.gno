@@ -8,7 +8,7 @@ import (
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
-	"gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
+	"gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2"
 )
 
 func testPlayers() (address, address, address, address) {
@@ -52,9 +52,9 @@ func playTengenDraw(cur realm, black, white address, size int, days int64) uint6
 	testing.SetRealm(testing.NewUserRealm(white))
 	tengen.Pass(cross(cur), gid)
 	testing.SetRealm(testing.NewUserRealm(black))
-	tengen.ConfirmDeadStones(cross(cur), gid)
+	tengen.ConfirmDeadStones(cross(cur), gid, tengen.GetGame(gid).DeadRevision)
 	testing.SetRealm(testing.NewUserRealm(white))
-	tengen.ConfirmDeadStones(cross(cur), gid)
+	tengen.ConfirmDeadStones(cross(cur), gid, tengen.GetGame(gid).DeadRevision)
 	return gid
 }
 

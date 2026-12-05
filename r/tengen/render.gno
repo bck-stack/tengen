@@ -323,7 +323,9 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 		deadForm.Input("gameID", "value", idStr, "readonly", "true")
 		deadForm.Input("coord", "placeholder", "Stone coord in dead group (e.g. C3)", "required", "true")
 		res.Write(deadForm.String() + "\n\n")
-		res.Write(gnoButton(RealmLink.Call("ConfirmDeadStones", "gameID", idStr), "Confirm Dead Stones", "success") + " ")
+		revStr := strconv.FormatUint(g.DeadRevision, 10)
+		res.Write("**Selection revision " + revStr + ".** Confirm agrees to exactly the selection shown on this page; if the other player changes it first, the confirm is refused and you review the new selection.\n\n")
+		res.Write(gnoButton(RealmLink.Call("ConfirmDeadStones", "gameID", idStr, "revision", revStr), "Confirm Dead Stones", "success") + " ")
 		res.Write(gnoButton(RealmLink.Call("DisputeDeadStones", "gameID", idStr), "Dispute & Resume", "warning outline") + " ")
 		res.Write(gnoButton(RealmLink.Call("Resign", "gameID", idStr), "Resign", "caution outline") + " ")
 		if clockExpired {
@@ -341,6 +343,9 @@ func renderGame(res *mux.ResponseWriter, req *mux.Request) {
 			res.Write("- **Neutral (Dame):** " + strconv.Itoa(previewScore.Neutral) + "\n\n")
 		} else {
 			res.Write("- **Outcome:** " + sanitize.InlineText(g.Result) + "\n\n")
+		}
+		if !g.Rated && g.Result != "Cancelled" {
+			res.Write("*Not rated: one player never made a move, so ratings did not change.*\n\n")
 		}
 	}
 

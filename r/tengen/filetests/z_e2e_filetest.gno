@@ -1,11 +1,11 @@
-// PKGPATH: gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/filetests/z_e2e_filetest
+// PKGPATH: gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/filetests/z_e2e_filetest
 package z_e2e_filetest
 
 import (
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
-	"gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
+	"gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2"
 )
 
 func main(cur realm) {

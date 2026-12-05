@@ -137,7 +137,7 @@ func TestFull9x9GameWithCapturesDeadStonesAndElo(cur realm, t *testing.T) {
 	// Black marks J9 dead -> Black confirms -> White toggles J9 (resets Black's confirmation!).
 	testing.SetRealm(testing.NewUserRealm(alice))
 	MarkDeadGroup(cross(cur), gid, "J9")
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 	uassert.True(t, GetGame(gid).DeadAgreedBlack)
 	uassert.False(t, GetGame(gid).DeadAgreedWhite)
 
@@ -148,9 +148,9 @@ func TestFull9x9GameWithCapturesDeadStonesAndElo(cur realm, t *testing.T) {
 	// Mark J9 dead again, both confirm.
 	testing.SetRealm(testing.NewUserRealm(alice))
 	MarkDeadGroup(cross(cur), gid, "J9")
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 
 	gv = GetGame(gid)
 	uassert.Equal(t, "Finished", gv.Status)
@@ -266,7 +266,7 @@ func TestTimeoutClaimActiveAndScoring(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
 	Pass(cross(cur), gid2)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	ConfirmDeadStones(cross(cur), gid2)
+	ConfirmDeadStones(cross(cur), gid2, GetGame(gid2).DeadRevision)
 
 	testing.SkipHeights(11)
 	ClaimTimeout(cross(cur), gid2)
@@ -303,9 +303,9 @@ func TestAutoColorAssignmentAndDrawInRealm(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(gv.White))
 	Pass(cross(cur), gid)
 	testing.SetRealm(testing.NewUserRealm(gv.Black))
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 	testing.SetRealm(testing.NewUserRealm(gv.White))
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 
 	gv = GetGame(gid)
 	uassert.Equal(t, "Jigo", gv.Result)
@@ -519,7 +519,7 @@ func TestScoringToggleCannotPostponeTimeout(cur realm, t *testing.T) {
 
 	// Alice confirms; Bob keeps toggling a group to wipe her confirmation.
 	testing.SetRealm(testing.NewUserRealm(alice))
-	ConfirmDeadStones(cross(cur), gid)
+	ConfirmDeadStones(cross(cur), gid, GetGame(gid).DeadRevision)
 	for i := 0; i < 3; i++ {
 		testing.SkipHeights(4)
 		testing.SetRealm(testing.NewUserRealm(bob))

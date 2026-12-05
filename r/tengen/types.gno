@@ -35,6 +35,9 @@ func (s GameStatus) String() string {
 const (
 	DefaultTimeoutBlocks int64  = 1440 // ~2 hours at ~5s/block
 	DefaultDaysPerMove   int64  = 3
+	// MaxMovesPerPoint caps a game at size*size*3 plies; reaching it starts scoring,
+	// so no game can be kept open forever by passing stones back and forth.
+	MaxMovesPerPoint     int    = 3
 	SecondsPerDay        int64  = 86400
 	TimeModeBlocks       string = "blocks"
 	TimeModeDays         string = "days"
@@ -66,6 +69,11 @@ type Game struct {
 	DeadStones      []goban.Point
 	DeadAgreedBlack bool
 	DeadAgreedWhite bool
+	// DeadRevision counts changes to the dead-stone selection. A confirmation names
+	// the revision it agrees to, so a confirm sent before the other player's toggle
+	// cannot agree to a selection the confirming player never saw.
+	DeadRevision    uint64
+	Rated           bool
 	Score           *goban.ScoreResult
 	Result          string
 	Winner          address
@@ -104,6 +112,9 @@ type GameView struct {
 	LastMoveBlock   int64
 	DeadAgreedBlack bool
 	DeadAgreedWhite bool
+	DeadRevision    uint64
+	MaxMoves        int
+	Rated           bool
 	Result          string
 	Winner          address
 }

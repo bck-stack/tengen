@@ -237,7 +237,7 @@
   </main>
 
   <script>
-    const REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen";
+    const REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2";
     const CUP_REALM = REALM + "/cup";
     const COLS = "ABCDEFGHJKLMNOPQRST";
 
@@ -304,9 +304,10 @@
       // vm/qeval prints struct fields positionally:
       // 0:ID 1:Creator 2:Opponent 3:Black 4:White 5:ColorPref 6:Size 7:KomiTenths
       // 8:TimeMode 9:TimeoutBlocks 10:TimeoutSeconds 11:LastMoveUnix 12:Status 13:Turn
-      // 14:MoveCount 15:BlackCaptures 16:WhiteCaptures ... 21:Result
+      // 14:MoveCount 15:BlackCaptures 16:WhiteCaptures 17:CreatedBlock 18:LastMoveBlock
+      // 19:DeadAgreedBlack 20:DeadAgreedWhite 21:DeadRevision 22:MaxMoves 23:Rated 24:Result 25:Winner
       const bodyMatch = rawEval.match(/^\(struct\{([\s\S]*)\}\s+[^\s)]+\)$/);
-      if (!bodyMatch) return { status: "", size: 9, turn: "", moves: 0, bCap: 0, wCap: 0, black: "", white: "", result: "", timeMode: "" };
+      if (!bodyMatch) return { status: "", size: 9, turn: "", moves: 0, bCap: 0, wCap: 0, black: "", white: "", result: "", timeMode: "", deadRevision: 0 };
       const fields = [];
       let depth = 0, curStart = 0, inStr = false, esc = false;
       const body = bodyMatch[1];
@@ -344,8 +345,9 @@
         wCap: readInt(16, 0),
         black: readStr(3),
         white: readStr(4),
-        result: readStr(21),
-        timeMode: readStr(8)
+        result: readStr(24),
+        timeMode: readStr(8),
+        deadRevision: readInt(21, 0)
       };
     }
 
@@ -476,7 +478,13 @@
       if (c) callTengen("PlayMove", [$("gameIdInput").value, c]);
     });
     $("passBtn").addEventListener("click", () => callTengen("Pass", [$("gameIdInput").value]));
-    $("confirmDeadBtn").addEventListener("click", () => callTengen("ConfirmDeadStones", [$("gameIdInput").value]));
+    // A confirmation names the dead-stone revision it agrees to: read it fresh, so a
+    // selection the other player changed in the meantime is never confirmed by accident.
+    $("confirmDeadBtn").addEventListener("click", async () => {
+      const gid = $("gameIdInput").value;
+      const state = parseGameFields(await abciQuery("vm/qeval", `${REALM}.GetGame(${gid})`));
+      callTengen("ConfirmDeadStones", [gid, String(state.deadRevision)]);
+    });
     $("resignBtn").addEventListener("click", () => callTengen("Resign", [$("gameIdInput").value]));
     $("timeoutBtn").addEventListener("click", () => callTengen("ClaimTimeout", [$("gameIdInput").value]));
     $("acceptBtn").addEventListener("click", () => callTengen("AcceptChallenge", [$("gameIdInput").value]));

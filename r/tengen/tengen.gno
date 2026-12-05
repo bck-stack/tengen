@@ -17,10 +17,10 @@ import (
 )
 
 const (
-	realmPkgPath = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
-	gRealmPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
-	gDailyPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily"
-	gCupPath     = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup"
+	realmPkgPath = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2"
+	gRealmPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2"
+	gDailyPath   = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/daily"
+	gCupPath     = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/cup"
 )
 
 var (
@@ -225,11 +225,20 @@ func PlayMove(cur realm, gameID uint64, coord string) {
 	g.LastMoveBlock = runtime.ChainHeight()
 	g.LastMoveAt = time.Now()
 
-	if g.Board.IsOver() {
+	limitReached := g.Board.MoveCount() >= maxMoves(g)
+	if g.Board.IsOver() || limitReached {
 		g.Status = StatusScoring
 		g.DeadStones = nil
 		g.DeadAgreedBlack = false
 		g.DeadAgreedWhite = false
+		g.DeadRevision++
+		if limitReached && !g.Board.IsOver() {
+			chain.Emit(
+				"MoveLimitReached",
+				"gameID", strconv.FormatUint(gameID, 10),
+				"moves", strconv.Itoa(g.Board.MoveCount()),
+			)
+		}
 	}
 
 	chain.Emit(
@@ -316,6 +325,7 @@ func MarkDeadGroup(cur realm, gameID uint64, coord string) {
 	g.DeadStones = updated
 	g.DeadAgreedBlack = false
 	g.DeadAgreedWhite = false
+	g.DeadRevision++
 	// The scoring clock keeps running from the second pass: toggling groups must not
 	// let a player postpone the end of the game forever.
 
@@ -324,16 +334,23 @@ func MarkDeadGroup(cur realm, gameID uint64, coord string) {
 		"gameID", strconv.FormatUint(gameID, 10),
 		"player", caller.String(),
 		"coord", goban.FormatCoord(pt, g.Size),
+		"revision", strconv.FormatUint(g.DeadRevision, 10),
 	)
 }
 
-// ConfirmDeadStones records a player's agreement on the dead-stone selection.
+// ConfirmDeadStones records a player's agreement on the dead-stone selection with
+// the given revision (GetGame(...).DeadRevision). If the selection changed since the
+// caller looked at it, the call panics and the caller must review and confirm again.
 // Once both players agree, Chinese area scoring runs on-chain and finalizes the game.
-func ConfirmDeadStones(cur realm, gameID uint64) {
+func ConfirmDeadStones(cur realm, gameID uint64, revision uint64) {
 	caller := cur.Previous().Address()
 	g := mustGetGame(gameID)
 	if g.Status != StatusScoring {
 		panic("tengen: game is not in scoring phase")
+	}
+	if revision != g.DeadRevision {
+		panic("tengen: the dead-stone selection changed (now revision " +
+			strconv.FormatUint(g.DeadRevision, 10) + "); review it and confirm again")
 	}
 	if caller == g.Black {
 		g.DeadAgreedBlack = true
@@ -363,6 +380,7 @@ func DisputeDeadStones(cur realm, gameID uint64) {
 	g.DeadStones = nil
 	g.DeadAgreedBlack = false
 	g.DeadAgreedWhite = false
+	g.DeadRevision++
 	g.Status = StatusActive
 	g.LastMoveBlock = runtime.ChainHeight()
 	g.LastMoveAt = time.Now()
@@ -395,10 +413,13 @@ func ClaimTimeout(cur realm, gameID uint64) {
 	}
 
 	if g.Status == StatusActive {
+		// A player who never made a single move loses on time, but the game is not
+		// rated: an abandoned challenge should not move anyone's rating.
+		neverMoved := g.Board.MoveCount() < 2
 		if g.Board.Turn == goban.Black {
-			finishGame(g, g.White, "W+Time", 0.0)
+			finishGameRated(g, g.White, "W+Time", 0.0, !neverMoved)
 		} else {
-			finishGame(g, g.Black, "B+Time", 1.0)
+			finishGameRated(g, g.Black, "B+Time", 1.0, !neverMoved)
 		}
 		return
 	}
@@ -441,9 +462,32 @@ func scoreAndFinish(g *Game) {
 }
 
 func finishGame(g *Game, winner address, result string, outcome float64) {
+	finishGameRated(g, winner, result, outcome, true)
+}
+
+// movesPerPoint is MaxMovesPerPoint; tests lower it to reach the cap quickly.
+var movesPerPoint = MaxMovesPerPoint
+
+func maxMoves(g *Game) int {
+	return g.Size * g.Size * movesPerPoint
+}
+
+func finishGameRated(g *Game, winner address, result string, outcome float64, rated bool) {
 	g.Status = StatusFinished
 	g.Winner = winner
 	g.Result = result
+	g.Rated = rated
+
+	if !rated {
+		chain.Emit(
+			"GameFinished",
+			"gameID", strconv.FormatUint(uint64(g.ID), 10),
+			"result", result,
+			"winner", winner.String(),
+			"rated", "false",
+		)
+		return
+	}
 
 	pb := ensurePlayer(g.Black)
 	pw := ensurePlayer(g.White)
@@ -537,6 +581,9 @@ func GetGame(gameID uint64) GameView {
 		LastMoveBlock:   g.LastMoveBlock,
 		DeadAgreedBlack: g.DeadAgreedBlack,
 		DeadAgreedWhite: g.DeadAgreedWhite,
+		DeadRevision:    g.DeadRevision,
+		MaxMoves:        maxMoves(g),
+		Rated:           g.Rated,
 		Result:          g.Result,
 		Winner:          g.Winner,
 	}

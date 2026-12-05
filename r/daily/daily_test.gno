@@ -215,3 +215,14 @@ func TestDailyPageStatesTheOneAnswerRule(t *testing.T) {
 	out := Render("")
 	uassert.True(t, strings.Contains(out, "One answer per address per UTC day"))
 }
+
+func TestDailyTitleShowsTheDate(t *testing.T) {
+	out := Render("")
+	want := "Tengen Daily Tsumego — " + time.Unix(TodayDay()*86400, 0).UTC().Format("Monday 2 January 2006")
+	if !strings.Contains(out, want) {
+		t.Fatalf("daily title should show the date, got: %s", out[:120])
+	}
+	if strings.Contains(out, "Day #") {
+		t.Fatalf("daily title should not show a day number")
+	}
+}

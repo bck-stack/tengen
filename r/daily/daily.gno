@@ -18,9 +18,9 @@ import (
 )
 
 const (
-	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily"
-	gTengenPath = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
-	gCupPath    = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup"
+	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/daily"
+	gTengenPath = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2"
+	gCupPath    = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2/cup"
 )
 
 // SolverStats tracks a player's daily tsumego streaks and solved puzzle set.
@@ -258,7 +258,7 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 		solvesToday = v.(int)
 	}
 
-	res.Write(md.H1("Tengen Daily Tsumego — Day #" + strconv.FormatInt(today, 10)))
+	res.Write(md.H1("Tengen Daily Tsumego — " + time.Unix(today*86400, 0).UTC().Format("Monday 2 January 2006")))
 	res.Write(renderNav())
 
 	res.Write("<gno-columns>\n")
