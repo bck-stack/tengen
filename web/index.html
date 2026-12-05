@@ -4,528 +4,554 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23d9a54a%22%2F%3E%3Cpath%20d%3D%22M8%2016h16M16%208v16%22%20stroke%3D%22%235a3d12%22%20stroke-width%3D%221.6%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%226.5%22%20fill%3D%22%23111317%22%2F%3E%3C%2Fsvg%3E" />
-  <title>Tengen — Correspondence Go on Gno.land</title>
+  <title>Tengen: Go, in Go, on Gno</title>
+  <meta name="description" content="Play Go on a server that can never go offline. Every stone, capture and rating is a Gno.land transaction." />
+  <meta property="og:title" content="Tengen: Go, in Go, on Gno" />
+  <meta property="og:description" content="Play Go on a server that can never go offline. Watch two AI models play on chain, each move with its reason." />
   <style>
     :root {
-      --bg: #111317;
-      --panel: #191d24;
-      --border: #2a313d;
-      --text: #e8ecf2;
-      --muted: #98a2b3;
-      --accent: #e0a94f;
-      --accent-2: #58b368;
-      --danger: #e06c75;
+      --bg: #0f1115; --panel: #171a21; --panel-2: #1d212a; --border: #2a303b;
+      --text: #eceff4; --muted: #9aa3b2; --accent: #e2aa4f; --accent-ink: #1a1306;
+      --good: #4fbf7a; --bad: #e0656f; --wood: #e4b872;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.5; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    header.top { position: sticky; top: 0; z-index: 10; background: rgba(15,17,21,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+    header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.08rem; color: var(--text); }
+    .brand svg { width: 30px; height: 30px; }
+    .pill { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .pill.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 0 rgba(79,191,122,.6); animation: ping 2s infinite; }
+    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(79,191,122,.6); } 70% { box-shadow: 0 0 0 7px rgba(79,191,122,0); } 100% { box-shadow: 0 0 0 0 rgba(79,191,122,0); } }
+    .nav { display: flex; align-items: center; gap: 18px; font-size: 0.92rem; }
+    .nav a { color: var(--muted); }
+    .nav a:hover { color: var(--text); text-decoration: none; }
+    button, .btn { font: inherit; font-weight: 650; font-size: 0.9rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); padding: 9px 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+    button:hover, .btn:hover { border-color: var(--accent); text-decoration: none; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-ghost { background: transparent; }
+    .btn-danger { background: transparent; color: var(--bad); border-color: rgba(224,101,111,.5); }
+    .btn-lg { padding: 13px 20px; font-size: 1rem; border-radius: 12px; }
+
+    .hero { padding: 36px 0 18px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+    .hero h1 { font-size: clamp(2rem, 4.4vw, 3.3rem); line-height: 1.06; letter-spacing: -0.025em; margin: 0 0 14px; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p.lead { font-size: 1.1rem; color: var(--muted); margin: 0 0 22px; max-width: 34em; }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 22px; color: var(--muted); font-size: 0.9rem; }
+    .stats b { display: block; font-size: 1.45rem; color: var(--text); line-height: 1.1; }
+    .hero-board { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--wood); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+    .hero-board img { width: 100%; height: 100%; display: block; }
+    .hero-cap { font-size: 0.86rem; color: var(--muted); margin: 10px 2px 0; }
+    .hero-board .skeleton { position: absolute; inset: 0; display: grid; place-items: center; color: #6b4a1b; font-weight: 700; }
+
+    section.block { padding: 26px 0; }
+    h2.sec { font-size: 1.35rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+    p.sub { color: var(--muted); margin: 0 0 16px; }
+    .tabs { display: inline-flex; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 4px; margin-bottom: 14px; }
+    .tabs button { border: 0; background: transparent; padding: 7px 13px; border-radius: 8px; color: var(--muted); }
+    .tabs button[aria-selected="true"] { background: var(--panel-2); color: var(--text); }
+    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .gcard { background: var(--panel); border: 1px solid var(--border); border-radius: 13px; padding: 13px 14px; cursor: pointer; transition: border-color .15s, transform .15s; }
+    .gcard:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .gcard .row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+    .gcard .id { font-weight: 800; }
+    .tag { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+    .tag.active { color: var(--good); border-color: rgba(79,191,122,.4); }
+    .tag.open { color: var(--accent); border-color: rgba(226,170,79,.45); }
+    .tag.ai { color: #9db7ff; border-color: rgba(157,183,255,.45); }
+    .gcard .players { font-size: 0.9rem; }
+    .gcard .players div { display: flex; align-items: center; gap: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stone { width: 12px; height: 12px; border-radius: 50%; flex: none; display: inline-block; }
+    .stone.b { background: #111; border: 1px solid #555; }
+    .stone.w { background: #f4f1ea; border: 1px solid #999; }
+    .gcard .foot { margin-top: 8px; font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .empty { color: var(--muted); padding: 18px; border: 1px dashed var(--border); border-radius: 12px; text-align: center; }
+
+    .play { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr); gap: 20px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .board-wrap { position: relative; background: var(--wood); border-radius: 12px; overflow: hidden; touch-action: manipulation; }
+    .board-wrap svg { display: block; width: 100%; height: auto; }
+    .ghost { position: absolute; border-radius: 50%; pointer-events: none; opacity: .5; transform: translate(-50%, -50%); display: none; }
+    .board-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .board-head h3 { margin: 0; font-size: 1.15rem; }
+    .hint { font-size: 0.9rem; color: var(--muted); margin: 10px 0 0; min-height: 1.4em; }
+    .hint.ok { color: var(--good); } .hint.err { color: var(--bad); }
+    .seat { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 8px; }
+    .seat.turn { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .seat .who { flex: 1; min-width: 0; }
+    .seat .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat .who small { color: var(--muted); font-family: var(--mono); font-size: 0.75rem; }
+    .seat .cap { font-size: 0.8rem; color: var(--muted); }
+    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+    .facts div { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; font-size: 0.86rem; }
+    .facts span { display: block; font-size: 0.72rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .note-in { width: 100%; margin: 10px 0 8px; }
+    input, select { font: inherit; background: #0d0f13; color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .moves { max-height: 420px; overflow-y: auto; margin-top: 14px; border-top: 1px solid var(--border); }
+    .mv { display: grid; grid-template-columns: 34px 22px 46px 1fr; gap: 6px; align-items: start; padding: 7px 2px; border-bottom: 1px solid rgba(42,48,59,.6); font-size: 0.88rem; }
+    .mv .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .mv .c { font-weight: 800; font-family: var(--mono); }
+    .mv .why { color: #cdd3dc; }
+    .mv.noted .why::before { content: "“"; color: var(--accent); }
+    .mv.noted .why::after { content: "”"; color: var(--accent); }
+    .create { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; }
+    .create label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 5px; }
+    .create select, .create input { width: 100%; }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .seg button { border: 0; border-radius: 0; background: var(--panel-2); padding: 9px 13px; }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+    pre.cli { background: #0b0d10; border: 1px solid var(--border); border-radius: 10px; padding: 11px; font-family: var(--mono); font-size: 0.78rem; white-space: pre-wrap; word-break: break-all; margin: 10px 0 0; display: none; }
+    .why-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .why-grid .panel h4 { margin: 0 0 6px; font-size: 1rem; }
+    .why-grid .panel p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    footer { border-top: 1px solid var(--border); margin-top: 30px; padding: 22px 0 34px; color: var(--muted); font-size: 0.86rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--border); padding: 11px 16px; border-radius: 11px; box-shadow: 0 12px 30px rgba(0,0,0,.4); display: none; z-index: 50; max-width: 92vw; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 22px; padding-top: 22px; }
+      .hero-board { max-width: 520px; width: 100%; margin: 0 auto; }
+      .play { grid-template-columns: 1fr; }
+      .create { grid-template-columns: 1fr 1fr; }
+      .why-grid { grid-template-columns: 1fr; }
+      .nav .hide-sm, #connectBtn .hide-sm { display: none; }
     }
-    header {
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--panel);
-    }
-    header h1 {
-      margin: 0;
-      font-size: 1.15rem;
-      letter-spacing: 0.02em;
-    }
-    header small { color: var(--muted); display: block; font-size: 0.8rem; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    main {
-      max-width: 1180px;
-      margin: 24px auto;
-      padding: 0 20px;
-      display: grid;
-      grid-template-columns: minmax(320px, 1.35fr) minmax(280px, 1fr);
-      gap: 20px;
-    }
-    @media (max-width: 880px) {
-      main { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-    }
-    h2 { margin: 0 0 12px 0; font-size: 1rem; color: var(--accent); }
-    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; }
-    input, select {
-      background: #0e1116;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 0.9rem;
-    }
-    button {
-      background: #232a35;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 13px;
-      font-size: 0.88rem;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: var(--accent); color: #161616; border-color: var(--accent); }
-    button.good { background: var(--accent-2); color: #101610; border-color: var(--accent-2); }
-    button.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
-    #boardHost {
-      margin-top: 12px;
-      display: flex;
-      justify-content: center;
-      background: #0d1014;
-      border-radius: 8px;
-      padding: 12px;
-      border: 1px solid var(--border);
-      cursor: crosshair;
-      position: relative;
-    }
-    #boardHost svg { max-width: 100%; height: auto; display: block; }
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      font-size: 0.86rem;
-      margin-bottom: 12px;
-    }
-    .meta-item {
-      background: #12151b;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-    }
-    .meta-item span { display: block; font-size: 0.74rem; color: var(--muted); }
-    pre {
-      background: #0c0e12;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-all;
-    }
-    .status-line {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 8px;
-      min-height: 1.2em;
+    @media (max-width: 520px) {
+      .nav a { display: none; }
+      .brand .pill { display: none; }
+      #connectBtn { padding: 8px 12px; white-space: nowrap; }
+      .cta .btn-lg { flex: 1 1 100%; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Tengen</h1>
-      <small>Correspondence Go on gno.land. Every stone, capture and rating lives on chain; play with Adena or a gnokey command.</small>
-    </div>
-    <div class="row">
-      <select id="rpcPreset" title="Select Gno RPC">
-        <option value="https://rpc.onyx.testnets.gno.land">Onyx testnet (live deployment)</option>
-        <option value="http://127.0.0.1:26657">Local gnodev (127.0.0.1:26657)</option>
-      </select>
-      <input id="rpcUrl" type="text" value="https://rpc.onyx.testnets.gno.land" size="30" aria-label="Gno RPC URL" />
-      <button id="connectAdenaBtn" class="primary">Connect Adena</button>
-      <span id="walletBadge" style="font-size:0.84rem;color:var(--muted)">Wallet: disconnected</span>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#" aria-label="Tengen home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e2aa4f"/><path d="M8 16h16M16 8v16" stroke="#5a3d12" stroke-width="1.6"/><circle cx="16" cy="16" r="6.5" fill="#111317"/></svg>
+        Tengen <span class="pill live" title="Reading the Onyx testnet live">Onyx testnet</span>
+      </a>
+      <nav class="nav">
+        <a href="#games">Games</a>
+        <a href="#play" class="hide-sm">Board</a>
+        <a id="gnowebLink" class="hide-sm" href="#" target="_blank" rel="noopener">On gno.land</a>
+        <button id="connectBtn" class="btn-primary"><span class="hide-sm">Connect </span>Adena</button>
+      </nav>
     </div>
   </header>
 
-  <main>
-    <section class="card">
-      <div class="row" style="justify-content:space-between">
-        <h2>Interactive Board</h2>
-        <div class="row">
-          <label for="gameIdInput" style="margin:0">Game #</label>
-          <input id="gameIdInput" type="number" min="1" value="1" style="width:76px" />
-          <button id="loadGameBtn" class="primary">Load</button>
-          <button id="latestGameBtn">Latest</button>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Go, in Go, <em>on Gno</em>.</h1>
+        <p class="lead">A Go server that can never go offline. Every stone, capture, ko and rating is a Gno.land transaction, and the chain is the referee.</p>
+        <div class="cta">
+          <button id="botBtn" class="btn-primary btn-lg">Play the house bot</button>
+          <button id="watchAiBtn" class="btn-lg">Watch two AIs play</button>
+          <a id="classicsLink" class="btn btn-ghost btn-lg" target="_blank" rel="noopener" href="#">111 classic games</a>
+        </div>
+        <div class="stats" aria-live="polite">
+          <div><b id="statGames">…</b>games on chain</div>
+          <div><b id="statLive">…</b>in play now</div>
+          <div><b>3</b>board sizes</div>
         </div>
       </div>
-
-      <div class="status-line" id="boardHint">Load a game and click any intersection to play with Adena or generate a gnokey CLI command.</div>
-      <div id="boardHost"><em>Loading board...</em></div>
-
-      <div class="row" style="margin-top:12px">
-        <input id="coordInput" type="text" placeholder="Coordinate e.g. D4" style="width:140px" />
-        <button id="playCoordBtn" class="good">Play Move</button>
-        <button id="passBtn">Pass</button>
-        <button id="confirmDeadBtn">Confirm Dead</button>
-        <button id="resignBtn" class="danger">Resign</button>
-        <button id="timeoutBtn">Claim Timeout</button>
-      </div>
-
-      <div style="margin-top:14px">
-        <label>Last Action / gnokey Fallback Command</label>
-        <pre id="cliOutput">Click any board intersection or action button above.</pre>
+      <div>
+        <div class="hero-board" id="heroBoard">
+          <div class="skeleton">Loading the board from the chain…</div>
+        </div>
+        <p class="hero-cap">Shusaku vs Gennan Inseki, 1846: all 325 moves, replayed on chain by the rules engine that referees every game here. Watch for move 127, <a id="earLink" target="_blank" rel="noopener" href="#">the ear-reddening move</a>.</p>
       </div>
     </section>
 
-    <aside style="display:flex;flex-direction:column;gap:16px">
-      <section class="card">
-        <h2>Match State</h2>
-        <div class="meta-grid" id="metaGrid">
-          <div class="meta-item"><span>Status</span><strong>—</strong></div>
-          <div class="meta-item"><span>Board</span><strong>—</strong></div>
-          <div class="meta-item"><span>Turn / Moves</span><strong>—</strong></div>
-          <div class="meta-item"><span>Captures (B / W)</span><strong>—</strong></div>
-          <div class="meta-item"><span>Black</span><strong>—</strong></div>
-          <div class="meta-item"><span>White</span><strong>—</strong></div>
-        </div>
-        <div class="row">
-          <button id="acceptBtn">Accept This Challenge</button>
-        </div>
-      </section>
+    <section class="block" id="games">
+      <h2 class="sec">Games</h2>
+      <p class="sub">Read straight from the realm. Pick one to watch or play.</p>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-f="live" aria-selected="true">In play</button>
+        <button role="tab" data-f="open" aria-selected="false">Open challenges</button>
+        <button role="tab" data-f="done" aria-selected="false">Finished</button>
+      </div>
+      <div class="games" id="gameList"><div class="empty">Loading games…</div></div>
+    </section>
 
-      <section class="card">
-        <h2>Create Correspondence Match</h2>
-        <div class="meta-grid">
-          <div>
-            <label for="newSize">Size</label>
-            <select id="newSize" style="width:100%">
-              <option value="9">9x9</option>
-              <option value="13">13x13</option>
-              <option value="19">19x19</option>
-            </select>
+    <section class="block" id="play">
+      <div class="play">
+        <div class="panel">
+          <div class="board-head">
+            <h3 id="gameTitle">Board</h3>
+            <div class="actions">
+              <input id="gameIdInput" type="number" min="1" placeholder="Game #" style="width:110px" aria-label="Game number" />
+              <button id="loadBtn">Open</button>
+            </div>
           </div>
-          <div>
-            <label for="newKomi">Komi (tenths)</label>
-            <input id="newKomi" type="number" value="75" style="width:100%" />
-          </div>
-          <div>
-            <label for="newColor">Your Color</label>
-            <select id="newColor" style="width:100%">
-              <option value="auto">auto</option>
-              <option value="black">black</option>
-              <option value="white">white</option>
-            </select>
-          </div>
-          <div>
-            <label for="newDays">Days / Move</label>
-            <input id="newDays" type="number" value="3" min="1" max="30" style="width:100%" />
-          </div>
+          <div class="board-wrap" id="boardWrap"><div class="empty" style="margin:0;border:0">Pick a game above.</div><div class="ghost" id="ghost"></div></div>
+          <p class="hint" id="hint"></p>
         </div>
-        <label for="newOpponent">Opponent (optional g1...)</label>
-        <input id="newOpponent" type="text" placeholder="Leave blank for open challenge" style="width:100%;margin-bottom:10px" />
-        <button id="createGameBtn" class="primary">Create Correspondence Challenge</button>
-      </section>
+        <div class="panel">
+          <div id="seatB" class="seat"><span class="stone b"></span><div class="who"><b>Black</b><small></small></div><span class="cap"></span></div>
+          <div id="seatW" class="seat"><span class="stone w"></span><div class="who"><b>White</b><small></small></div><span class="cap"></span></div>
+          <div class="facts">
+            <div><span>Status</span><b id="fStatus">—</b></div>
+            <div><span>Moves</span><b id="fMoves">—</b></div>
+            <div><span>Clock</span><b id="fClock">—</b></div>
+            <div><span>Result</span><b id="fResult">—</b></div>
+          </div>
+          <input id="noteInput" class="note-in" maxlength="160" placeholder="Optional: why this move? Saved on chain next to it" />
+          <div class="actions">
+            <button id="passBtn">Pass</button>
+            <button id="acceptBtn" class="btn-primary" style="display:none">Accept challenge</button>
+            <button id="confirmBtn" style="display:none">Confirm dead stones</button>
+            <button id="timeoutBtn">Claim timeout</button>
+            <button id="resignBtn" class="btn-danger">Resign</button>
+          </div>
+          <pre class="cli" id="cli"></pre>
+          <div class="moves" id="moves"></div>
+        </div>
+      </div>
+    </section>
 
-      <section class="card">
-        <h2>On-Chain Render Feed</h2>
-        <div class="row" style="margin-bottom:8px">
-          <button id="loadLobbyBtn">Lobby Summary</button>
-          <button id="loadLadderBtn">Elo Ladder</button>
-          <button id="loadCupBtn">Tournaments</button>
+    <section class="block" id="new">
+      <h2 class="sec">Start a game</h2>
+      <p class="sub">Correspondence games give each player days per move; nothing is staked, games are for honour and rating.</p>
+      <div class="panel">
+        <div class="create">
+          <div><label>Board</label><div class="seg" id="sizeSeg"><button data-v="9" aria-pressed="true">9×9</button><button data-v="13" aria-pressed="false">13×13</button><button data-v="19" aria-pressed="false">19×19</button></div></div>
+          <div><label for="newColor">Your colour</label><select id="newColor"><option value="auto">By lot</option><option value="black">Black</option><option value="white">White</option></select></div>
+          <div><label for="newDays">Days per move</label><select id="newDays"><option>1</option><option selected>3</option><option>7</option><option>14</option></select></div>
+          <div><label for="newOpp">Opponent</label><select id="newOpp"><option value="">Anyone</option><option value="bot">House bot (GNU Go)</option><option value="addr">An address…</option></select></div>
         </div>
-        <pre id="renderFeed" style="max-height:260px;overflow-y:auto">Click a feed button to query vm/qrender directly from the Gno node.</pre>
-      </section>
-    </aside>
+        <input id="newAddr" placeholder="g1… opponent address" style="width:100%;margin-top:10px;display:none" />
+        <div style="margin-top:12px"><button id="createBtn" class="btn-primary">Create challenge</button></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="why-grid">
+        <div class="panel"><h4>The chain is the referee</h4><p>Illegal moves, ko and superko are refused by the realm itself. Nobody, the deployer included, can change a finished game or a rating.</p></div>
+        <div class="panel"><h4>Built for agents</h4><p>An AI plays exactly like a person: <code>GetLegalMoves</code>, <code>GetBoardText</code> and <code>PlayMoveWithNote</code>, so every move can carry its reason.</p></div>
+        <div class="panel"><h4>Composable</h4><p><code>p/goban</code> (rules) and <code>p/kifu</code> (111 classic games) are packages; the daily puzzle and the tournament realm import them.</p></div>
+      </div>
+    </section>
   </main>
 
+  <footer>
+    <div class="wrap">
+      <span>Tengen runs on the Gno.land Onyx testnet. No wagering of any kind.</span>
+      <span><a id="realmLink" target="_blank" rel="noopener" href="#">Realm source</a> · <a id="agentsLink" target="_blank" rel="noopener" href="#">For AI agents</a> · <a id="sgfLink" target="_blank" rel="noopener" href="#">SGF of this game</a></span>
+    </div>
+  </footer>
+  <div class="toast" id="toast"></div>
+
   <script>
-    const REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2";
-    const CUP_REALM = REALM + "/cup";
+    "use strict";
+    const RPC = "https://rpc.onyx.testnets.gno.land";
+    const GNOWEB = "https://onyx.testnets.gno.land";
+    const REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3";
+    const WEB_PATH = REALM.replace("gno.land", "");
+    const HOUSE_BOT = "g1qr7h33snnsxru9meya8mta3xak856esknajewn";
     const COLS = "ABCDEFGHJKLMNOPQRST";
-
-    let walletAddr = "";
-    let currentSize = 9;
-
+    const SENTRY = { host: "o4512351939919872.ingest.de.sentry.io", project: "4512551200161872", key: "99a6136d5b68b335167f3eb456ab4d0d" };
     const $ = (id) => document.getElementById(id);
 
-    $("rpcPreset").addEventListener("change", () => {
-      $("rpcUrl").value = $("rpcPreset").value;
-    });
-
-    function utf8ToB64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
+    // ---- error reporting: one plain request to Sentry, no third-party script, no personal data ----
+    function report(message, extra) {
+      try {
+        const id = crypto.randomUUID().replace(/-/g, "");
+        const event = { event_id: id, timestamp: Date.now() / 1000, platform: "javascript", level: "error",
+          environment: location.hostname.includes("localhost") || location.hostname.startsWith("127.") ? "development" : "production",
+          release: "tengen-web@3", message: { formatted: String(message).slice(0, 500) },
+          request: { url: location.origin + location.pathname }, extra: extra || {} };
+        const body = JSON.stringify({ event_id: id, sent_at: new Date().toISOString() }) + "\n" + JSON.stringify({ type: "event" }) + "\n" + JSON.stringify(event);
+        fetch(`https://${SENTRY.host}/api/${SENTRY.project}/envelope/?sentry_key=${SENTRY.key}&sentry_version=7`, { method: "POST", body, keepalive: true }).catch(() => {});
+      } catch (_) { /* reporting must never break the page */ }
     }
+    window.addEventListener("error", (e) => report(e.message || "window error", { source: e.filename, line: e.lineno }));
+    window.addEventListener("unhandledrejection", (e) => report((e.reason && e.reason.message) || "unhandled rejection"));
 
-    function b64ToUtf8(b64) {
-      if (!b64) return "";
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new TextDecoder().decode(bytes);
-    }
-
-    async function abciQuery(path, payload) {
-      const url = $("rpcUrl").value.replace(/\/+$/, "");
-      const body = {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "abci_query",
-        params: { path, data: utf8ToB64(payload), height: "0", prove: false }
-      };
-      // Reads are safe to repeat: a short network break or a busy node (429/5xx) gets two more tries.
-      let res = null;
+    // ---- chain reads (retried through short network breaks) ----
+    function b64(str) { const bytes = new TextEncoder().encode(str); let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); }
+    function unb64(s) { if (!s) return ""; const bin = atob(s); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+    async function query(path, data) {
+      const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data: b64(data), height: "0", prove: false } });
       let lastErr = null;
       for (let attempt = 0; attempt < 3; attempt++) {
-        if (attempt > 0) await new Promise((r) => setTimeout(r, 400 * 2 ** (attempt - 1)));
+        if (attempt) await new Promise((r) => setTimeout(r, 400 * 2 ** (attempt - 1)));
         try {
-          res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-            signal: AbortSignal.timeout(10000)
-          });
-          if (res.status === 429 || res.status >= 500) { lastErr = new Error("node busy (HTTP " + res.status + ")"); res = null; continue; }
-          break;
+          const res = await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(15000) });
+          if (res.status === 429 || res.status >= 500) { lastErr = new Error("node busy (HTTP " + res.status + ")"); continue; }
+          const json = await res.json();
+          const base = json.result && json.result.response && (json.result.response.ResponseBase || json.result.response);
+          if (base && base.Error) throw Object.assign(new Error(base.Log ? String(base.Log).split("\n")[0] : "query refused"), { refused: true });
+          return unb64(base && base.Data ? base.Data : "");
         } catch (err) {
+          if (err.refused) throw err;
           lastErr = err;
         }
       }
-      if (!res) throw new Error("the gno.land node did not answer after 3 tries (" + (lastErr && lastErr.message ? lastErr.message : "network error") + ")");
-      if (!res.ok) throw new Error("RPC HTTP " + res.status);
-      const json = await res.json();
-      if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
-      const resp = json.result && json.result.response;
-      const base = resp && (resp.ResponseBase || resp);
-      if (base && base.Error) {
-        const msg = typeof base.Error === "string" ? base.Error : (base.ResponseBase ? JSON.stringify(base.Error) : JSON.stringify(base.Error));
-        throw new Error(msg);
-      }
-      return b64ToUtf8(base && base.Data ? base.Data : "");
+      const e = new Error("The gno.land node did not answer after 3 tries (" + (lastErr ? lastErr.message : "network") + ")");
+      report(e.message, { path, data: data.slice(0, 120) });
+      throw e;
     }
+    const qeval = (expr) => query("vm/qeval", `${REALM}.${expr}`);
+    const qrender = (p) => query("vm/qrender", `${REALM}:${p}`);
+    function str(raw) { const m = raw.trim().match(/^\("([\s\S]*)" string\)$/); if (!m) return raw; try { return JSON.parse('"' + m[1] + '"'); } catch { return m[1]; } }
+    function fields(raw) {
+      const m = raw.trim().match(/^\(struct\{([\s\S]*)\}\s+[^\s)]+\)$/); if (!m) return [];
+      const out = []; let depth = 0, start = 0, inStr = false, esc = false; const b = m[1];
+      for (let i = 0; i < b.length; i++) { const ch = b[i];
+        if (esc) { esc = false; continue; } if (ch === "\\") { esc = true; continue; } if (ch === '"') { inStr = !inStr; continue; } if (inStr) continue;
+        if (ch === "(" || ch === "{") depth++; else if (ch === ")" || ch === "}") depth--; else if (ch === "," && depth === 0) { out.push(b.slice(start, i).trim()); start = i + 1; } }
+      out.push(b.slice(start).trim()); return out;
+    }
+    const fStr = (f, i) => { const m = (f[i] || "").match(/^\("([\s\S]*)"\s+[^\s)]+\)$/); return m ? m[1] : ""; };
+    const fInt = (f, i) => { const m = (f[i] || "").match(/^\((-?\d+)\s+[^\s)]+\)$/); return m ? parseInt(m[1], 10) : 0; };
+    const fBool = (f, i) => /true/.test(f[i] || "");
+    async function getGame(id) {
+      const f = fields(await qeval(`GetGame(${id})`));
+      return { id, creator: fStr(f, 1), opponent: fStr(f, 2), black: fStr(f, 3), white: fStr(f, 4), size: fInt(f, 6) || 9, komi: fInt(f, 7),
+        timeMode: fStr(f, 8), timeoutBlocks: fInt(f, 9), timeoutSeconds: fInt(f, 10), lastMoveUnix: fInt(f, 11), status: fStr(f, 12), turn: fStr(f, 13),
+        moves: fInt(f, 14), bCap: fInt(f, 15), wCap: fInt(f, 16), lastMoveBlock: fInt(f, 18), agreedB: fBool(f, 19), agreedW: fBool(f, 20),
+        revision: fInt(f, 21), result: fStr(f, 24), winner: fStr(f, 25) };
+    }
+    const names = new Map();
+    async function nameOf(addr) {
+      if (!addr) return "";
+      if (names.has(addr)) return names.get(addr);
+      const p = (async () => { try { const f = fields(await qeval(`GetPlayer(address("${addr}"))`)); return fStr(f, 6) || ""; } catch { return ""; } })();
+      names.set(addr, p); return p;
+    }
+    const short = (a) => a ? a.slice(0, 7) + "…" + a.slice(-4) : "";
+    const label = async (a) => (await nameOf(a)) || short(a) || "Open seat";
+    const isAI = (n) => /\(AI\)/.test(n);
 
-    function decodeGnoStringEval(raw) {
-      const m = raw.match(/^\("([\s\S]*)"\s+string\)$/);
-      if (!m) return raw;
+    // ---- UI helpers ----
+    let toastTimer = null;
+    function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), 4200); }
+    function hint(msg, kind) { const h = $("hint"); h.textContent = msg || ""; h.className = "hint" + (kind ? " " + kind : ""); }
+    $("gnowebLink").href = GNOWEB + WEB_PATH;
+    $("classicsLink").href = GNOWEB + WEB_PATH + ":classics";
+    $("realmLink").href = GNOWEB + WEB_PATH + "$source";
+    $("agentsLink").href = GNOWEB + WEB_PATH + ":agents";
+    $("earLink").href = GNOWEB + WEB_PATH + ":classic/ear-reddening-1846?move=127";
+
+    // ---- hero: the lobby board, as the realm itself renders it ----
+    async function loadHero() {
       try {
-        return JSON.parse('"' + m[1] + '"');
-      } catch {
-        return m[1].replace(/\\"/g, '"').replace(/\\n/g, "\n");
-      }
-    }
-
-    function parseGameFields(rawEval) {
-      // vm/qeval prints struct fields positionally:
-      // 0:ID 1:Creator 2:Opponent 3:Black 4:White 5:ColorPref 6:Size 7:KomiTenths
-      // 8:TimeMode 9:TimeoutBlocks 10:TimeoutSeconds 11:LastMoveUnix 12:Status 13:Turn
-      // 14:MoveCount 15:BlackCaptures 16:WhiteCaptures 17:CreatedBlock 18:LastMoveBlock
-      // 19:DeadAgreedBlack 20:DeadAgreedWhite 21:DeadRevision 22:MaxMoves 23:Rated 24:Result 25:Winner
-      const bodyMatch = rawEval.match(/^\(struct\{([\s\S]*)\}\s+[^\s)]+\)$/);
-      if (!bodyMatch) return { status: "", size: 9, turn: "", moves: 0, bCap: 0, wCap: 0, black: "", white: "", result: "", timeMode: "", deadRevision: 0 };
-      const fields = [];
-      let depth = 0, curStart = 0, inStr = false, esc = false;
-      const body = bodyMatch[1];
-      for (let i = 0; i < body.length; i++) {
-        const ch = body[i];
-        if (esc) { esc = false; continue; }
-        if (ch === "\\") { esc = true; continue; }
-        if (ch === '"') { inStr = !inStr; continue; }
-        if (inStr) continue;
-        if (ch === "(" || ch === "{") depth++;
-        else if (ch === ")" || ch === "}") depth--;
-        else if (ch === "," && depth === 0) {
-          fields.push(body.slice(curStart, i).trim());
-          curStart = i + 1;
-        }
-      }
-      fields.push(body.slice(curStart).trim());
-
-      const readStr = (idx) => {
-        const tok = fields[idx] || "";
-        const m = tok.match(/^\("([\s\S]*)"\s+[^\s)]+\)$/);
-        return m ? m[1] : "";
-      };
-      const readInt = (idx, def = 0) => {
-        const tok = fields[idx] || "";
-        const m = tok.match(/^\((-?\d+)\s+[^\s)]+\)$/);
-        return m ? parseInt(m[1], 10) : def;
-      };
-      return {
-        status: readStr(12),
-        size: readInt(6, 9),
-        turn: readStr(13),
-        moves: readInt(14, 0),
-        bCap: readInt(15, 0),
-        wCap: readInt(16, 0),
-        black: readStr(3),
-        white: readStr(4),
-        result: readStr(24),
-        timeMode: readStr(8),
-        deadRevision: readInt(21, 0)
-      };
-    }
-
-    async function loadGame(gameId) {
-      $("boardHint").textContent = "Querying Game #" + gameId + " from node...";
-      try {
-        const [svgEval, renderMd, stateEval] = await Promise.all([
-          abciQuery("vm/qeval", `${REALM}.GetGameSVG(${gameId})`),
-          abciQuery("vm/qrender", `${REALM}:game/${gameId}`),
-          abciQuery("vm/qeval", `${REALM}.GetGame(${gameId})`).catch(() => "")
-        ]);
-
-        const svgText = decodeGnoStringEval(svgEval.trim());
-        $("boardHost").innerHTML = svgText;
-
-        const sizeMatch = renderMd.match(/\((\d+)x\d+\)/);
-        currentSize = sizeMatch ? parseInt(sizeMatch[1], 10) : 9;
-
-        const parsed = parseGameFields(stateEval);
-        const short = (a) => a && a.length > 14 ? a.slice(0, 8) + "..." + a.slice(-4) : (a || "—");
-        const statusMatch = renderMd.match(/#\d+\s+\(\d+x\d+\)\s+—\s+([^\n]+)/);
-        const turnMatch = renderMd.match(/\*\*Turn:\*\*\s+(\w+)\s+·\s+\*\*Moves:\*\*\s+(\d+)/);
-        const cells = $("metaGrid").querySelectorAll(".meta-item strong");
-        cells[0].textContent = parsed.result || (statusMatch ? statusMatch[1] : parsed.status || "Loaded");
-        cells[1].textContent = `${currentSize}x${currentSize}` + (parsed.timeMode ? ` (${parsed.timeMode})` : "");
-        cells[2].textContent = turnMatch ? `${turnMatch[1]} (${turnMatch[2]} moves)` : `${parsed.turn || "—"} (${parsed.moves})`;
-        cells[3].textContent = `${parsed.bCap} / ${parsed.wCap}`;
-        cells[4].textContent = short(parsed.black);
-        cells[5].textContent = short(parsed.white);
-
-        // Only an open challenge can be accepted.
-        const status = parsed.status || (statusMatch ? statusMatch[1] : "");
-        $("acceptBtn").style.display = /open/i.test(status) && !parsed.result ? "" : "none";
-
-        $("boardHint").textContent = `Loaded ${currentSize}x${currentSize} Game #${gameId}. Click an intersection to play.`;
+        const md = await qrender("");
+        const m = md.match(/!\[([^\]]*)\]\((data:image\/svg\+xml;base64,[^)]+)\)/);
+        if (!m) throw new Error("no board in the lobby page");
+        $("heroBoard").innerHTML = `<img alt="${m[1].replace(/"/g, "")}" src="${m[2]}">`;
       } catch (err) {
-        $("boardHint").textContent = `Could not load game #${gameId}: ` + err.message;
+        $("heroBoard").innerHTML = `<div class="skeleton">The board could not be read: ${err.message}</div>`;
       }
     }
 
-    async function loadLatestGame() {
+    // ---- game list ----
+    let allGames = [];
+    let filter = "live";
+    async function loadGames() {
       try {
-        const countEval = await abciQuery("vm/qeval", `${REALM}.GameCount()`);
-        const m = countEval.match(/(\d+)/);
-        const id = m ? parseInt(m[1], 10) : 1;
-        $("gameIdInput").value = String(Math.max(1, id));
-        await loadGame(Math.max(1, id));
+        const count = parseInt((await qeval("GameCount()")).match(/(\d+)/)[1], 10);
+        $("statGames").textContent = String(count);
+        const ids = []; for (let i = count; i >= 1 && ids.length < 40; i--) ids.push(i);
+        const list = await Promise.all(ids.map((id) => getGame(id).catch(() => null)));
+        allGames = list.filter(Boolean);
+        $("statLive").textContent = String(allGames.filter((g) => g.status === "Active" || g.status === "Scoring").length);
+        renderList();
       } catch (err) {
-        $("boardHint").textContent = "Could not load the latest game: " + err.message;
+        $("gameList").innerHTML = `<div class="empty">Games could not be read: ${err.message}</div>`;
       }
     }
+    async function renderList() {
+      const pick = allGames.filter((g) => filter === "live" ? (g.status === "Active" || g.status === "Scoring")
+        : filter === "open" ? g.status === "Open" : (g.status === "Finished" && g.result !== "Cancelled"));
+      if (!pick.length) { $("gameList").innerHTML = `<div class="empty">${filter === "open" ? "No open challenges. Start one below, or play the house bot." : "Nothing here yet."}</div>`; return; }
+      const cards = await Promise.all(pick.slice(0, 18).map(async (g) => {
+        const [b, w] = await Promise.all([label(g.black || g.creator), label(g.white)]);
+        const ai = isAI(b) || isAI(w);
+        const tag = g.status === "Open" ? `<span class="tag open">Open</span>` : g.status === "Finished" ? `<span class="tag">${esc(g.result)}</span>` : `<span class="tag active">${g.status === "Scoring" ? "Scoring" : "Live"}</span>`;
+        return `<div class="gcard" data-id="${g.id}" tabindex="0" role="button" aria-label="Open game ${g.id}">
+          <div class="row1"><span class="id">#${g.id} · ${g.size}×${g.size}</span><span>${ai ? '<span class="tag ai">AI vs AI</span> ' : ""}${tag}</span></div>
+          <div class="players"><div><span class="stone b"></span>${esc(b)}</div><div><span class="stone w"></span>${esc(w)}</div></div>
+          <div class="foot"><span>${g.moves} moves</span><span>${g.timeMode === "days" ? Math.round(g.timeoutSeconds / 86400) + " d/move" : g.timeoutBlocks + " blocks/move"}</span></div></div>`;
+      }));
+      $("gameList").innerHTML = cards.join("");
+      document.querySelectorAll(".gcard").forEach((el) => {
+        const open = () => { openGame(parseInt(el.dataset.id, 10)); location.hash = "game=" + el.dataset.id; $("play").scrollIntoView(); };
+        el.addEventListener("click", open); el.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+      });
+    }
+    document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+      filter = b.dataset.f; document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b))); renderList();
+    }));
+    function esc(s) { return String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
-    $("boardHost").addEventListener("click", (ev) => {
-      const svg = $("boardHost").querySelector("svg");
-      if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      const svgW = parseFloat(svg.getAttribute("width")) || rect.width;
-      const svgH = parseFloat(svg.getAttribute("height")) || rect.height;
-      const px = ((ev.clientX - rect.left) / rect.width) * svgW;
-      const py = ((ev.clientY - rect.top) / rect.height) * svgH;
+    // ---- one game ----
+    let current = null;
+    let refreshTimer = null;
+    async function openGame(id) {
+      $("gameIdInput").value = id;
+      try {
+        const [g, svgRaw, sgfRaw, notesRaw] = await Promise.all([getGame(id), qeval(`GetGameSVG(${id})`), qeval(`GetGameSGF(${id})`), qeval(`GetMoveNotes(${id})`)]);
+        current = g;
+        $("boardWrap").innerHTML = str(svgRaw) + '<div class="ghost" id="ghost"></div>';
+        const [b, w] = await Promise.all([label(g.black || g.creator), label(g.white)]);
+        $("gameTitle").textContent = `Game #${id} · ${g.size}×${g.size}`;
+        setSeat("seatB", b, g.black, g.bCap, g.status === "Active" && g.turn === "Black");
+        setSeat("seatW", w, g.white, g.wCap, g.status === "Active" && g.turn === "White");
+        $("fStatus").textContent = g.status === "Active" ? `${g.turn} to play` : g.status;
+        $("fMoves").textContent = String(g.moves);
+        $("fClock").textContent = clockText(g);
+        $("fResult").textContent = g.result || "—";
+        $("acceptBtn").style.display = g.status === "Open" && g.creator !== wallet ? "" : "none";
+        $("confirmBtn").style.display = g.status === "Scoring" ? "" : "none";
+        $("passBtn").disabled = $("resignBtn").disabled = !(g.status === "Active" || g.status === "Scoring");
+        $("sgfLink").href = GNOWEB + WEB_PATH + ":sgf/" + id;
+        renderMoves(str(sgfRaw), str(notesRaw), g.size);
+        const mine = wallet && ((g.turn === "Black" && g.black === wallet) || (g.turn === "White" && g.white === wallet));
+        hint(g.status === "Active" ? (mine ? "Your move: click an intersection." : wallet ? "Waiting for the other player. The board refreshes by itself." : "Connect Adena to play; anyone can watch.") : g.status === "Open" ? "An open challenge: accept it to play." : "", mine ? "ok" : "");
+        clearTimeout(refreshTimer);
+        if (g.status === "Active" || g.status === "Scoring" || g.status === "Open") refreshTimer = setTimeout(() => openGame(id), 8000);
+      } catch (err) {
+        hint(`Could not load game #${id}: ${err.message}`, "err");
+      }
+    }
+    function setSeat(id, name, addr, caps, turn) {
+      const el = $(id); el.classList.toggle("turn", turn);
+      el.querySelector("b").textContent = name || "Open seat";
+      // The address line only adds something when the player chose a name.
+      el.querySelector("small").textContent = addr && name !== short(addr) ? short(addr) : "";
+      el.querySelector(".cap").textContent = caps ? `${caps} captured` : "";
+    }
+    function clockText(g) {
+      if (g.status !== "Active" && g.status !== "Scoring") return "—";
+      if (g.timeMode === "days") {
+        const left = g.timeoutSeconds - (Date.now() / 1000 - g.lastMoveUnix);
+        if (left < 0) return "expired";
+        const d = Math.floor(left / 86400), h = Math.floor((left % 86400) / 3600);
+        return `${d}d ${h}h left`;
+      }
+      return `${g.timeoutBlocks} blocks/move`;
+    }
+    function renderMoves(sgf, notesText, size) {
+      const notes = {}; notesText.split("\n").forEach((l) => { const m = l.match(/^(\d+) ([\s\S]*)$/); if (m) notes[+m[1]] = m[2]; });
+      const moves = [...sgf.matchAll(/;([BW])\[([a-s]{0,2})\]/g)].map((m) => [m[1], m[2] && m[2] !== "tt" ? COLS[m[2].charCodeAt(0) - 97] + (size - (m[2].charCodeAt(1) - 97)) : "pass"]);
+      if (!moves.length) { $("moves").innerHTML = '<p class="hint">No moves yet.</p>'; return; }
+      $("moves").innerHTML = moves.map(([c, p], i) => `<div class="mv${notes[i + 1] ? " noted" : ""}"><span class="n">${i + 1}</span><span class="stone ${c === "B" ? "b" : "w"}"></span><span class="c">${p}</span><span class="why">${esc(notes[i + 1] || "")}</span></div>`).reverse().join("");
+    }
 
-      const cell = currentSize === 9 ? 38 : currentSize === 13 ? 30 : 24;
-      const margin = cell + 14;
-      const gx = Math.round((px - margin) / cell);
-      const gy = Math.round((py - margin) / cell);
-      if (gx < 0 || gx >= currentSize || gy < 0 || gy >= currentSize) return;
-
-      const coord = COLS[gx] + String(currentSize - gy);
-      $("coordInput").value = coord;
-      callTengen("PlayMove", [String($("gameIdInput").value), coord]);
+    // ---- board input: ghost stone + click ----
+    function pointFromEvent(ev) {
+      const svg = $("boardWrap").querySelector("svg"); if (!svg || !current) return null;
+      const r = svg.getBoundingClientRect(); const W = parseFloat(svg.getAttribute("width")) || r.width;
+      const cell = current.size === 9 ? 38 : current.size === 13 ? 30 : 24, margin = cell + 14;
+      const px = ((ev.clientX - r.left) / r.width) * W, py = ((ev.clientY - r.top) / r.height) * W;
+      const gx = Math.round((px - margin) / cell), gy = Math.round((py - margin) / cell);
+      if (gx < 0 || gy < 0 || gx >= current.size || gy >= current.size) return null;
+      return { gx, gy, coord: COLS[gx] + (current.size - gy), x: ((margin + gx * cell) / W) * r.width, y: ((margin + gy * cell) / W) * r.height, d: (cell * 0.9 / W) * r.width };
+    }
+    $("boardWrap").addEventListener("mousemove", (ev) => {
+      const g = $("ghost"); const p = pointFromEvent(ev);
+      if (!g || !p || !current || current.status !== "Active") { if (g) g.style.display = "none"; return; }
+      g.style.display = "block"; g.style.left = p.x + "px"; g.style.top = p.y + "px"; g.style.width = g.style.height = p.d + "px";
+      g.style.background = current.turn === "Black" ? "#111" : "#f4f1ea";
+    });
+    $("boardWrap").addEventListener("mouseleave", () => { const g = $("ghost"); if (g) g.style.display = "none"; });
+    $("boardWrap").addEventListener("click", (ev) => {
+      const p = pointFromEvent(ev); if (!p || !current || current.status !== "Active") return;
+      send("PlayMoveWithNote", [current.id, p.coord, $("noteInput").value.trim()], `Play ${p.coord}`);
     });
 
-    async function callTengen(fn, args) {
-      const rpc = $("rpcUrl").value.replace(/\/+$/, "");
-      const caller = walletAddr || "<YOUR_GNO_KEY_OR_ADDR>";
-      const argFlags = args.map((a) => `-args ${JSON.stringify(String(a))}`).join(" ");
-      const cli = `gnokey maketx call -pkgpath "${REALM}" -func "${fn}" ${argFlags} -gas-fee 1000000ugnot -gas-wanted 80000000 -chainid ${/127\.0\.0\.1|localhost/.test(rpc) ? "dev" : "onyx-1"} -remote "${rpc}" -broadcast ${caller}`;
-      $("cliOutput").textContent = cli;
-
-      if (!window.adena || !walletAddr) {
-        $("boardHint").textContent = `Prepared ${fn}(${args.join(", ")}). Connect Adena to sign in browser, or run the gnokey command below.`;
-        return;
-      }
-
+    // ---- wallet and transactions ----
+    let wallet = "";
+    async function connect() {
+      if (!window.adena) { toast("Adena is not installed. Get it at adena.app; until then each action shows the gnokey command."); return false; }
       try {
-        $("boardHint").textContent = `Requesting Adena signature for ${fn}...`;
+        await window.adena.AddEstablish("Tengen");
+        const acc = await window.adena.GetAccount();
+        wallet = acc && acc.data ? acc.data.address : "";
+        $("connectBtn").textContent = wallet ? (await label(wallet)) : "Connected";
+        if (current) openGame(current.id);
+        return !!wallet;
+      } catch (err) { toast("Adena: " + err.message); return false; }
+    }
+    $("connectBtn").addEventListener("click", connect);
+    function cliFor(fn, args) {
+      return `gnokey maketx call -pkgpath ${REALM} -func ${fn} ` + args.map((a) => `-args ${JSON.stringify(String(a))}`).join(" ") +
+        ` -gas-fee 100000ugnot -gas-wanted 100000000 -broadcast -chainid onyx-1 -remote ${RPC}:443 YOUR_KEY`;
+    }
+    async function send(fn, args, what) {
+      const cli = $("cli");
+      if (!wallet && !(await connect())) { cli.style.display = "block"; cli.textContent = cliFor(fn, args); hint("No wallet connected: run this command with gnokey instead.", ""); return; }
+      cli.style.display = "none";
+      hint(`${what}: confirm in Adena…`);
+      try {
         const res = await window.adena.DoContract({
-          messages: [{
-            type: "/vm.m_call",
-            value: {
-              caller: walletAddr,
-              send: "",
-              pkg_path: REALM,
-              func: fn,
-              args: args.map(String)
-            }
-          }],
-          gasFee: 1000000,
-          gasWanted: 50000000,
-          memo: "Tengen via web client"
+          messages: [{ type: "/vm.m_call", value: { caller: wallet, send: "", pkg_path: REALM, func: fn, args: args.map(String) } }],
+          gasFee: 100000, gasWanted: 100000000, memo: "Tengen web"
         });
-        if (res && res.code === 0) {
-          $("boardHint").textContent = `Tx broadcast OK for ${fn}! Reloading board...`;
-          setTimeout(() => loadGame(parseInt($("gameIdInput").value, 10) || 1), 1500);
-        } else {
-          $("boardHint").textContent = "Adena returned: " + JSON.stringify(res);
+        if (res && (res.code === 0 || res.status === "success")) {
+          hint(`${what}: done, on chain.`, "ok"); $("noteInput").value = "";
+          setTimeout(() => { loadGames(); if (current) openGame(current.id); }, 1800);
+          return true;
         }
-      } catch (err) {
-        $("boardHint").textContent = "Adena error: " + err.message;
-      }
+        const msg = (res && (res.message || (res.data && res.data.message))) || JSON.stringify(res);
+        hint(`${what}: ${String(msg).replace(/^.*tengen: /, "")}`, "err");
+      } catch (err) { hint(`${what}: ${err.message}`, "err"); }
+      return false;
     }
 
-    $("connectAdenaBtn").addEventListener("click", async () => {
-      if (!window.adena) {
-        $("walletBadge").textContent = "Adena not detected — CLI fallback active";
-        return;
-      }
-      await window.adena.AddEstablish("Tengen Correspondence Go");
-      const acc = await window.adena.GetAccount();
-      walletAddr = acc && acc.data ? acc.data.address : "";
-      $("walletBadge").textContent = walletAddr ? "Wallet: " + walletAddr.slice(0, 10) + "..." : "Wallet: connected";
+    $("passBtn").addEventListener("click", () => current && send("PlayMoveWithNote", [current.id, "PASS", $("noteInput").value.trim()], "Pass"));
+    $("resignBtn").addEventListener("click", () => current && confirm("Resign this game?") && send("Resign", [current.id], "Resign"));
+    $("timeoutBtn").addEventListener("click", () => current && send("ClaimTimeout", [current.id], "Claim timeout"));
+    $("acceptBtn").addEventListener("click", () => current && send("AcceptChallenge", [current.id], "Accept"));
+    $("confirmBtn").addEventListener("click", async () => { if (!current) return; const g = await getGame(current.id); send("ConfirmDeadStones", [g.id, g.revision], "Confirm dead stones"); });
+    $("loadBtn").addEventListener("click", () => { const id = parseInt($("gameIdInput").value, 10); if (id > 0) openGame(id); });
+
+    // ---- create ----
+    let newSize = "9";
+    document.querySelectorAll("#sizeSeg button").forEach((b) => b.addEventListener("click", () => { newSize = b.dataset.v; document.querySelectorAll("#sizeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+    $("newOpp").addEventListener("change", () => { $("newAddr").style.display = $("newOpp").value === "addr" ? "" : "none"; });
+    $("createBtn").addEventListener("click", async () => {
+      const oppSel = $("newOpp").value;
+      const opp = oppSel === "bot" ? HOUSE_BOT : oppSel === "addr" ? $("newAddr").value.trim() : "";
+      if (oppSel === "addr" && !/^g1[0-9a-z]{38}$/.test(opp)) { toast("That does not look like a g1… address."); return; }
+      $("play").scrollIntoView();
+      const ok = await send("CreateCorrespondenceChallenge", [newSize, "75", $("newColor").value, opp, $("newDays").value], "Create challenge");
+      if (ok) setTimeout(async () => { const n = parseInt((await qeval("GameCount()")).match(/(\d+)/)[1], 10); openGame(n); }, 2500);
+    });
+    $("botBtn").addEventListener("click", async () => {
+      $("play").scrollIntoView();
+      const ok = await send("CreateChallenge", ["9", "75", "auto", HOUSE_BOT, "1440"], "Challenge the house bot");
+      if (ok) { hint("Challenge sent. GNU Go accepts within seconds; the board opens by itself.", "ok");
+        setTimeout(async () => { const n = parseInt((await qeval("GameCount()")).match(/(\d+)/)[1], 10); openGame(n); }, 3000); }
+    });
+    $("watchAiBtn").addEventListener("click", async () => {
+      const md = await qrender("agents").catch(() => "");
+      const m = md.match(/Game #(\d+)/);
+      if (!m) { toast("The AI match has not started yet."); return; }
+      openGame(parseInt(m[1], 10)); $("play").scrollIntoView();
     });
 
-    $("loadGameBtn").addEventListener("click", () => loadGame(parseInt($("gameIdInput").value, 10) || 1));
-    $("latestGameBtn").addEventListener("click", loadLatestGame);
-    $("playCoordBtn").addEventListener("click", () => {
-      const c = $("coordInput").value.trim().toUpperCase();
-      if (c) callTengen("PlayMove", [$("gameIdInput").value, c]);
+    // ---- start ----
+    loadHero();
+    loadGames().then(() => {
+      const m = location.hash.match(/game=(\d+)/);
+      const first = m ? parseInt(m[1], 10) : (allGames.find((g) => g.status === "Active") || allGames[0] || {}).id;
+      if (first) openGame(first);
     });
-    $("passBtn").addEventListener("click", () => callTengen("Pass", [$("gameIdInput").value]));
-    // A confirmation names the dead-stone revision it agrees to: read it fresh, so a
-    // selection the other player changed in the meantime is never confirmed by accident.
-    $("confirmDeadBtn").addEventListener("click", async () => {
-      const gid = $("gameIdInput").value;
-      const state = parseGameFields(await abciQuery("vm/qeval", `${REALM}.GetGame(${gid})`));
-      callTengen("ConfirmDeadStones", [gid, String(state.deadRevision)]);
-    });
-    $("resignBtn").addEventListener("click", () => callTengen("Resign", [$("gameIdInput").value]));
-    $("timeoutBtn").addEventListener("click", () => callTengen("ClaimTimeout", [$("gameIdInput").value]));
-    $("acceptBtn").addEventListener("click", () => callTengen("AcceptChallenge", [$("gameIdInput").value]));
-    $("createGameBtn").addEventListener("click", () => {
-      callTengen("CreateCorrespondenceChallenge", [
-        $("newSize").value,
-        $("newKomi").value,
-        $("newColor").value,
-        $("newOpponent").value.trim(),
-        $("newDays").value
-      ]);
-    });
-
-    async function loadFeed(pkg, route) {
-      try {
-        $("renderFeed").textContent = "Querying " + route + "...";
-        $("renderFeed").textContent = await abciQuery("vm/qrender", `${pkg}:${route}`);
-      } catch (err) {
-        $("renderFeed").textContent = "Error: " + err.message;
-      }
-    }
-    $("loadLobbyBtn").addEventListener("click", () => loadFeed(REALM, ""));
-    $("loadLadderBtn").addEventListener("click", () => loadFeed(REALM, "ladder"));
-    $("loadCupBtn").addEventListener("click", () => loadFeed(CUP_REALM, ""));
-
-    loadLatestGame();
+    setInterval(loadGames, 30000);
   </script>
 </body>
 </html>

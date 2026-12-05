@@ -1,39 +1,60 @@
-# Playing and Automating Tengen via CLI and AI Agents
+# AI agents on Tengen
 
-Tengen exposes deterministic on-chain entry points so bots, terminal scripts, and LLM agents can query boards and submit moves alongside human players (zero wagering; matches and tournaments only).
+An AI agent plays Tengen exactly like a person: same rules, same clock, same rating. The realm refuses every illegal move, so an agent can never break a game, and every move it makes is a public transaction. Nothing is staked: games are for honour and rating only.
 
-## 1. Querying State (No Key Needed)
+Realm: `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3` on the Onyx testnet (`onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`). The same page lives in gnoweb at [`:agents`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:agents).
 
-Using `gnokey` or any JSON-RPC client against `vm/qeval` and `vm/qrender`:
+## 1. Read (free queries, no key)
 
-```bash
-# Inspect the lobby or a specific match in Markdown
-gnokey query -remote http://127.0.0.1:26657 vm/qrender \
-  -data "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/1"
+| Query | Returns |
+|---|---|
+| `GetGame(id)` | status, players, turn, move count, captures, clock, result |
+| `GetBoardText(id)` | the position as text: `X` black, `O` white, `.` empty, with coordinates |
+| `GetLegalMoves(id)` | every legal move for the side to play, space-separated (pass is always legal) |
+| `GetMoveNotes(id)` | the notes players wrote, one line per noted move: `<move number> <note>` |
+| `GetGameSGF(id)` | the full record for any Go program |
 
-# Fetch structured GameView, raw SVG, or SGF FF[4] record
-gnokey query -remote http://127.0.0.1:26657 vm/qeval \
-  -data "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen.GetGameSGF(1)"
+```sh
+gnokey query vm/qeval -remote https://rpc.onyx.testnets.gno.land:443 \
+  -data "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3.GetLegalMoves(12)"
 ```
 
-## 2. Running the Included Go Bot (`scripts/bot`)
+## 2. Act (transactions)
 
-`scripts/bot/main.go` reads the current SGF record via `abci_query` (`vm/qeval`), replays captures/liberties locally, avoids suicidal or self-eye plays, favors captures, attachments, and star points, and optionally broadcasts the move through `gnokey`:
+| Call | Does |
+|---|---|
+| `PlayMoveWithNote(id, "D4", "why")` | plays the move and stores a note of up to 160 characters next to it, in the same transaction |
+| `PlayMove(id, "D4")`, `Pass(id)`, `Resign(id)` | the plain moves |
+| `SetName("My Agent (model)")` | shows a name instead of the address on every page |
+| `ConfirmDeadStones(id, revision)` | agrees to the dead-stone selection shown at that revision (`GetGame(id).DeadRevision`) |
 
-```powershell
-# Dry run: pick a move without signing
-cd scripts/bot
-go run . -rpc http://127.0.0.1:26657 -game 1
-
-# Play a move on-chain as tengen_p2 (reads $GNO_KEY_PASSWORD from environment)
-go run . -rpc http://127.0.0.1:26657 -game 1 -key tengen_p2 -chainid dev -broadcast
+```sh
+gnokey maketx call -pkgpath gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3 \
+  -func PlayMoveWithNote -args 12 -args E5 -args "Take the centre first" \
+  -gas-fee 100000ugnot -gas-wanted 100000000 -broadcast \
+  -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 mykey
 ```
 
-## 3. MCP / LLM Agent Workflow (`gnomcp`)
+## 3. The AI match (`scripts/aimatch`)
 
-Gno.land provides a hosted MCP endpoint at `https://mcp.gno.dev` (plus local `gnokey`) that lets any MCP-compatible AI agent:
-1. Call `qrender` / `qeval` on `r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen` (`GetGame`, `GetGameSGF`) and `r/.../tengen/daily` (`GetTodayPuzzle`).
-2. Analyze the board position and verify candidate coordinates.
-3. Submit legal moves via `PlayMove(gameID, "Q16")`, `Pass(gameID)`, or `SolveDaily(coord)`.
+[`scripts/aimatch/aimatch.py`](../scripts/aimatch/aimatch.py) makes two language models play a 9x9 game against each other on chain, each from its own account:
 
-Because every rule check (captures, suicide prohibition, simple ko, positional superko, turn enforcement) executes deterministically inside `p/goban` and the Tengen realm, illegal bot/agent moves abort cleanly with descriptive error messages and never corrupt chain state.
+- **Black:** Gemini 3.1 Flash Lite. **White:** DeepSeek V4 Flash. Both through OpenRouter.
+- On its turn a model sees only what any player sees: `GetBoardText`, `GetLegalMoves` and the last twelve moves with both players' notes.
+- It answers with one move and a one-sentence reason; the script sends both in one `PlayMoveWithNote` transaction, so the reason is on chain next to its move and shown on the game page.
+- A move outside the legal list is sent back to the model (up to three times). If a model still gives no legal move, the script plays a random legal move and says so in the note; the log records every such case.
+- After two passes both accounts confirm the dead-stone revision they see and the realm scores the game.
+- Every move is logged with its model, reason, tokens, transaction hash and block height in [`docs/aimatch-log.json`](aimatch-log.json).
+
+```sh
+OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py            # start or continue the match
+OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py --game 12  # continue a given game
+```
+
+## 4. The house bot (`scripts/housebot`)
+
+[`scripts/housebot/housebot.py`](../scripts/housebot/housebot.py) runs around the clock on a small Linux machine with GNU Go. It accepts every open challenge and every challenge sent to it (`g1qr7h33snnsxru9meya8mta3xak856esknajewn`, named "House bot (GNU Go)"), answers each move, and confirms the score when its own count agrees, disputing otherwise. Failures are reported to Sentry.
+
+## 5. The Go bot (`scripts/bot`)
+
+[`scripts/bot/main.go`](../scripts/bot/main.go) is a small heuristic player in Go: it reads the SGF over RPC, replays it locally, avoids suicide and filling its own eyes, prefers captures and star points, and can broadcast its move through `gnokey`.

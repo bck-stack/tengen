@@ -24,7 +24,7 @@ import urllib.request
 
 RPC = os.environ.get("TENGEN_RPC", "https://rpc.onyx.testnets.gno.land:443")
 CHAIN = os.environ.get("TENGEN_CHAIN", "onyx-1")
-REALM = os.environ.get("TENGEN_REALM", "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v2")
+REALM = os.environ.get("TENGEN_REALM", "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3")
 GNOKEY = os.environ.get("GNOKEY_BIN", "gnokey")
 KEY = os.environ.get("BOT_KEY_NAME", "tengen_bot")
 BOT_ADDR = os.environ.get("BOT_ADDRESS", "")

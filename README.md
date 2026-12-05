@@ -1,74 +1,73 @@
-# Tengen — A Correspondence Go Server That Can Never Go Offline
+# Tengen: Go, in Go, on Gno
 
-> *"Go, in Go, on Gno."* (Tengen = the center point of a Go board.)
+> A Go server that can never go offline. (Tengen is the centre point of a Go board.)
 
-Online Go servers go down, lose archives, and shut off ratings when hosting stops. **Tengen** puts the 4,000-year-old board game Go (Weiqi / Baduk) on Gno.land as permanent correspondence infrastructure: every move is an on-chain transaction, day-long correspondence clocks or fast block clocks run deterministically on-chain, the board renders itself directly inside `gnoweb` as SVG, and completed SGF game records live on-chain forever.
+Online Go servers shut down, lose their archives and take their ratings with them. **Tengen** puts the 4,000-year-old board game on Gno.land: every move is a transaction, the realm is the referee, games keep correspondence clocks of days per move, and the board draws itself in `gnoweb`. People, a GNU Go house bot and AI models play by exactly the same rules, and every finished game stays on chain as a standard SGF record.
 
----
+**Live app:** [tengen-go.vercel.app](https://tengen-go.vercel.app) · **Realm:** [onyx.testnets.gno.land/r/…/tengen/v3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) · Onyx testnet (`onyx-1`)
 
-## For the Judges
-
-- **What it is:**
-  - `gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban` — Pure stateless Go rules engine (`9x9`, `13x13`, `19x19`), verified against **110 public-domain 19th-century Shusaku master games** replayed move-by-move in tests, with stone conservation and Zobrist-hash consistency checked at the end of every game (`70` tests in `p/goban`).
-  - `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen` — Correspondence Go (`1–30` days/move) and block-timed matches, dead-stone agreement, Elo ladder (`1500` start, `K=32`), shareable SVG position cards (`:svg/<id>`), and `"Challenge Me"` links (`:challenge/<addr>`).
-  - `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily` — Daily life-and-death tsumego realm importing `goban`, with UTC daily rotation and solver streaks.
-  - `gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup` — Free-entry Round-Robin and Swiss tournaments importing both `goban` and `r/tengen`, computing pairings, standings, and SOS tiebreaks on-chain.
-  - **Optional clients:** Static single-file RPC + Adena web board ([web/index.html](web/index.html)) and CLI/RPC demo bot ([scripts/bot/main.go](scripts/bot/main.go), [docs/AI_AGENT.md](docs/AI_AGENT.md)).
-
-- **Live on the Onyx testnet (`onyx-1`), no install needed:**
-  - Lobby: [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen)
-  - Daily tsumego: [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/daily) · Tournaments: [https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/cup)
-  - Engine source on-chain: [https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban)
-  - Explorer: [gnoscan realm page](https://gnoscan.io/realms/details?path=gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen&chainId=onyx-1)
-  - **Played on-chain:** 8 games (full game with dead-stone agreement and area scoring, capture and resignation, block-clock timeout, dispute and resume, a 55-move 19x19 correspondence game played to resignation) and a complete 3-player round-robin cup, each step a real transaction. Every game and its final transaction: [`docs/TESTNET.md`](docs/TESTNET.md).
-
-- **Try it:** open the live lobby above; replay game #5, a 55-move 19x19 correspondence game won by resignation ([`:game/5`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/5)); or accept game #9, an open 9x9 challenge, from any Adena account on `onyx-1` ([`:game/9`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen:game/9)). [`web/index.html`](web/index.html) connects to the testnet by default.
-- **Run locally (`gnodev` + `gnoweb`):**
-  ```sh
-  gnodev local ./p/goban ./r/tengen ./r/daily ./r/cup
-  ```
-  Then open **http://127.0.0.1:8888/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen** in your browser.
-  - Create a correspondence challenge (`CreateCorrespondenceChallenge`) or block-timed match (`CreateChallenge`).
-  - Play on the one-click 9x9 grid or `PlayMove` form, share `:svg/<id>` or `:challenge/<addr>`, solve today's puzzle in **Daily Tsumego**, or join a tournament in **Tournaments (`r/cup`)**.
-  - Or open [`web/index.html`](web/index.html) in a browser to click intersections on `9x9`, `13x13`, or `19x19` over JSON-RPC (`vm/qeval` / `vm/qrender`) with Adena or `gnokey`.
-
-- **Test Suite Output:**
-  ```sh
-  gno lint ./...
-  gno test ./...
-  # ok .\p\goban  (70 tests: rules, ko/superko, scoring, SGF, SVG, 110 replayed Shusaku games with invariants)
-  # ok .\r\tengen (28 tests + 1 E2E filetest: permissions, clocks, scoring phase, Elo, rendering)
-  # ok .\r\daily  (11 tests: all 14 puzzles, rotation, one answer per day, streaks)
-  # ok .\r\cup    (16 tests: round-robin, Swiss, byes, SOS, game-linking integrity)
-  ```
+![The Tengen lobby in gnoweb: the 1846 ear-reddening game plays itself on the first screen](docs/screenshots/v3-lobby.png)
 
 ---
 
-## Screenshots (`gnoweb`, Onyx testnet, 4 Dec 2026)
+## Try it in 3 minutes
 
-### Tengen Lobby & Elo Ladder
-![Tengen Lobby](docs/screenshots/lobby.png)
+1. **Watch (no wallet).** Open the [lobby](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3). The board on the first screen is the 1846 game between Shusaku and Gennan Inseki, replayed move by move from the record and drawn by the realm as a self-playing SVG. Step to [move 127, the ear-reddening move](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:classic/ear-reddening-1846?move=127).
+2. **Read two AIs think (no wallet).** [Game #6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/6): Gemini 3.1 Flash Lite against DeepSeek V4 Flash. Each move carries the one-line reason its model gave, written into the same transaction as the move.
+3. **Play (Adena, a little testnet GNOT).** On [tengen-go.vercel.app](https://tengen-go.vercel.app) press **Play the house bot**: GNU Go accepts within seconds and answers every move on chain. Click an intersection to play; add a note if you like.
 
-### Game #5: a 55-move 19x19 Correspondence Game, Final Board and Move History
-![Tengen Game Board](docs/screenshots/game-board.png)
+Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup`, then open `http://127.0.0.1:8888/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3`.
 
-### Daily Tsumego Challenge
-![Daily Tsumego](docs/screenshots/daily-tsumego.png)
+---
+
+## For the judges
+
+| What you are judging | Where to see it |
+|---|---|
+| **Technical** | A pure rules engine (`p/goban`: captures, suicide, simple ko, positional superko, Chinese area scoring, SGF, SVG) checked against 111 classic games move by move; a dead-stone agreement that names the revision it agrees to, so a stale confirmation is refused on chain ([the refused transaction](docs/TESTNET.md)); clocks that always settle; a lobby animation built on chain from a 325-move record. 141 test functions and an end-to-end file test across five packages, all passing. |
+| **User appeal** | A self-playing board on the first screen, one-click games against a bot that never sleeps, an AI match you can read move by move, a public web app with click-to-play on 9×9, 13×13 and 19×19. |
+| **Creativity** | Correspondence Go is a real, old way to play that fits a chain perfectly. Move notes turn a game record into a conversation; an AI's reasoning becomes part of the permanent record. |
+| **Composability** | `p/goban` (rules) and `p/kifu` (111 classic games, replay to any move, self-playing SVG) are packages; the daily puzzle and the tournament realm import them; agents read `GetLegalMoves` and `GetBoardText` and play with `PlayMoveWithNote`. |
+| **Proof** | Every package deployed to `onyx-1`; 10 games and a 3-player round-robin cup played with real transactions, each with its hash and height in [`docs/TESTNET.md`](docs/TESTNET.md). |
+
+### What is on chain
+
+| Package | What it does |
+|---|---|
+| [`p/goban`](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban) | Stateless Go rules for 9×9, 13×13 and 19×19: groups and liberties, captures, suicide, simple ko, positional superko (Zobrist hashes), Chinese area scoring with komi, SGF FF[4] encode/decode, SVG boards. |
+| [`p/kifu`](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/kifu) | 111 public-domain Shusaku games (1839–1846). `Replay(sgf, n)` gives the board after any move; `AnimatedSVG` draws a whole game as one looping SVG where stones appear and are captured on time (SMIL, no JavaScript). |
+| [`r/tengen/v3`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) | Open and direct challenges, correspondence (1–30 days per move) and block clocks, move notes, player names, dead-stone agreement with revisions, timeout claims, Elo ladder, SGF and SVG export, classic game pages, agent queries. |
+| [`r/tengen/v3/daily`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/daily) | A life-and-death puzzle each UTC day, checked on chain, with solver streaks. |
+| [`r/tengen/v3/cup`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup) | Round-robin and Swiss tournaments: pairings, linked games, standings and SOS tiebreaks computed on chain. |
+
+Off chain, all optional: the [web app](web/index.html) (one static page that reads the realm over RPC and signs with Adena), the [house bot](scripts/housebot/housebot.py) (GNU Go, running around the clock), the [AI match](scripts/aimatch/aimatch.py) and a small [Go bot](scripts/bot/main.go). See [`docs/AI_AGENT.md`](docs/AI_AGENT.md).
+
+---
+
+## Screens
+
+| | |
+|---|---|
+| ![Game #6: two AI models, each move with its reason](docs/screenshots/v3-ai-match.png) | ![The web app: hero board, games and click-to-play](docs/screenshots/v3-webapp.png) |
+| **Game #6.** Gemini against DeepSeek; the reason for each move sits next to it. | **The web app.** The lobby board read from the chain, live games, one-click play. |
+| ![Move 127 of the ear-reddening game](docs/screenshots/v3-classic-127.png) | ![Daily tsumego](docs/screenshots/daily-tsumego.png) |
+| **Classic games.** Step through any of 111 records; move 127 of 1846 marked. | **Daily puzzle.** One answer per address per UTC day. |
 
 ---
 
 ## Guarantees
 
-The smart contracts enforce the following invariants by construction:
+The realms enforce these by construction; there is no admin function that could override them.
 
-1. **Illegal moves cannot be recorded:** Out-of-bounds points, occupied intersections, suicidal plays, simple ko recaptures, positional superko board-state repetitions, and out-of-turn moves abort cleanly.
-2. **Finished games, cups, and ratings are immutable:** Nobody (including the deployer) can alter a completed game's result, move history, tournament bracket, or a player's Elo rating — no admin override functions exist.
-3. **Correspondence and fast clocks always settle:** Any active or scoring-phase match whose opponent exceeds `daysPerMove` (`CreateCorrespondenceChallenge`) or `timeoutBlocks` (`CreateChallenge`) can be resolved permissionlessly via `ClaimTimeout`. The scoring-phase clock starts at the second pass and marking stones does not reset it, so nobody can stall a finished game: if it runs out and exactly one player confirmed the current marking, that player wins on time; otherwise the board is scored as it stands.
-4. **Deterministic on-chain scoring:** After two consecutive passes, both players mark dead groups and confirm; `goban.ScoreChinese` computes the final area score with komi directly from the agreed board state (or either player can click **Dispute & Resume** to continue play).
-5. **Standard SGF export & shareable SVG cards:** Every match exports SGF FF[4] (`:sgf/<id>` / `GetGameSGF`) for Sabaki or OGS, plus a rich shareable position card (`:svg/<id>`) and player invite link (`:challenge/<addr>`).
-6. **Tournament results come from real tournament games:** `LinkMatch` only accepts a game between the paired players in the paired colors, created after the cup started, on the cup's board size, komi and correspondence clock; a pairing's game cannot be swapped once linked, and one game cannot count for two pairings.
-7. **One daily answer:** each address gets one answer per UTC day for the daily tsumego; a wrong answer ends the streak, an illegal move is rejected without using the answer.
-8. **Honor & rating only:** Zero wagering, zero entry fees, and zero prize pooling.
+1. **Illegal moves cannot be recorded.** Out of bounds, occupied points, suicide, simple ko, positional superko and out-of-turn moves are refused.
+2. **Finished games and ratings cannot be changed** by anyone, the deployer included.
+3. **Every game ends.** A player who lets the clock run out can be claimed against by anyone. The scoring clock starts at the second pass and marking stones does not reset it; if it runs out and exactly one player confirmed the current marking, that player wins on time, otherwise the board is scored as it stands.
+4. **A confirmation agrees to exactly what the player saw.** `ConfirmDeadStones(game, revision)` names the selection; any toggle moves the revision and a confirmation built on an older one is refused.
+5. **Scores are computed by the chain** from the agreed position (Chinese area scoring with komi).
+6. **Notes cannot be rewritten.** A move note is stored with its move in the same transaction, at most 160 characters; nobody can edit it later.
+7. **Every game exports as SGF FF[4]** for Sabaki, OGS or any Go program.
+8. **Tournament results come from real tournament games**: a linked game must be between the paired players, in the paired colours, created after the cup started, with the cup's settings; one game cannot count twice.
+9. **No wagering of any kind**: no stakes, entry fees or prizes. Games are for honour and rating.
 
 ---
 
@@ -76,73 +75,88 @@ The smart contracts enforce the following invariants by construction:
 
 ```mermaid
 flowchart TD
-    goban["p/goban (Pure Stateless Go Engine)<br/>9x9 / 13x13 / 19x19 · Capture · Ko & Superko<br/>Chinese Scoring · SGF FF[4] · SVG Renderer"]
-    tengen["r/tengen (Correspondence Match & Ladder Realm)<br/>Day & Block Clocks · Dead-Stone Agreement<br/>Elo Ladder · Shareable SVG Cards & Challenge Links"]
-    daily["r/tengen/daily (Daily Tsumego Realm)<br/>Curated Public-Domain Puzzles<br/>On-Chain Verification · Solver Streaks"]
-    cup["r/tengen/cup (Tournaments Realm)<br/>Round-Robin & Swiss Pairings<br/>Live Standings & SOS Tiebreaks"]
-    clients["gnoweb · web/index.html (RPC + Adena) · scripts/bot (gnokey)"]
+    goban["p/goban<br/>rules · scoring · SGF · SVG"]
+    kifu["p/kifu<br/>111 classic games · replay · self-playing SVG"]
+    tengen["r/tengen/v3<br/>games · clocks · notes · names · ladder<br/>classic pages · agent queries"]
+    daily["r/tengen/v3/daily<br/>daily puzzle · streaks"]
+    cup["r/tengen/v3/cup<br/>round-robin · Swiss · standings"]
+    clients["gnoweb · web app (RPC + Adena)<br/>house bot (GNU Go) · AI match · gnokey"]
 
+    kifu -->|imports| goban
     tengen -->|imports| goban
+    tengen -->|imports| kifu
     daily -->|imports| goban
     cup -->|imports| goban
-    cup -->|reads GameView| tengen
-    clients -->|Render / QEval / MsgCall| tengen
-    clients -->|Render / MsgCall| daily
-    clients -->|Render / MsgCall| cup
+    cup -->|reads games| tengen
+    clients -->|Render · queries · transactions| tengen
+    clients --> daily
+    clients --> cup
 ```
 
-### Importing `goban` and `tengen` from Other Realms
-
-Both `p/goban` (pure rules engine) and `r/tengen` (`GetGame`, `GetGameSGF`, `GetGameSVG`, `RealmLink`) are designed for composition — `r/tengen/daily` imports `goban`, and `r/tengen/cup` imports both `goban` and `tengen`:
+Use the packages from your own realm:
 
 ```go
 import (
     "gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban"
-    "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen"
+    "gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/kifu"
 )
 
-gv := tengen.GetGame(gameID)
-b, meta, err := goban.DecodeSGF(tengen.GetGameSGF(gameID))
+rec, _ := kifu.Get("ear-reddening-1846")
+board, total, _ := kifu.Replay(rec.SGF, 127)      // the position after move 127 of 325
+svg, _ := kifu.AnimatedSVG(rec.SGF, kifu.AnimOptions{}) // the whole game, playing itself
+score, _ := goban.ScoreChinese(board, nil, 0)
 ```
 
 ---
 
-## Gas Measurements
+## Tests
 
-Measured with `gno test -v` and live `gnodev` transaction simulation:
-
-| Operation | Board Size | Measured Gas | Share of 3B Block/Query Limit |
-|---|---|---|---|
-| `goban.NewBoard(19)` + `Play(15, 3)` | 19x19 | `586,347` | `0.02%` |
-| Worst-case 324-stone single-move capture (`Play`) | 19x19 | `~33,805,082` | `1.13%` |
-| `tengen.CreateChallenge` / `CreateCorrespondenceChallenge` | 9x9 / 19x19 | `~9.4M – 9.6M` | `~0.32%` |
-| `tengen.PlayMove` | 9x9 / 19x19 | `~11.4M – 11.7M` | `~0.39%` |
-| `tengen.ConfirmDeadStones` (scoring + Elo) | 9x9 | `16,969,602` | `0.57%` |
-| `tengen.ConfirmDeadStones` (scoring + Elo) | 19x19 | `47,635,752` | `1.59%` |
-| `cup.CreateCup` | — | `8,264,311` | `0.28%` |
-| `tengen.PlayMove`, Onyx testnet, move 1 → move 21 of game #1 | 9x9 | `11.45M` → `17.52M` | `0.38%` → `0.58%` |
-| `tengen.ConfirmDeadStones` (final, scoring + Elo), Onyx testnet game #1 | 9x9 | `15,549,691` | `0.52%` |
-
-Gas for a move grows by roughly `0.3M` per stored move because the game record (moves and position history for superko) is loaded with the game; a 300-move 19x19 game stays near `100M` per move, about `3%` of the limit.
+```sh
+gno lint ./...
+gno test ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup
+# ok  ./p/goban   70 tests: rules, ko and superko, scoring, SGF, SVG, 110 replayed games with invariants
+# ok  ./p/kifu    5 tests: all 111 records replay to the end; move 127 of 1846 is K11; the animation has one stone per move
+# ok  ./r/tengen  38 tests + 1 end-to-end file test: permissions, clocks, scoring phase, revisions, Elo, notes, names, agent queries, every page
+# ok  ./r/daily   12 tests: all puzzles, rotation, one answer per day, streaks
+# ok  ./r/cup     16 tests: round-robin, Swiss, byes, SOS, game-linking checks
+```
 
 ---
 
-## Honest Limits
+## Gas, measured
 
-- **Scoring rules:** Chinese area scoring only (with tenths-integer komi, e.g. `75` = `7.5`). Territory (Japanese) rules are not implemented.
-- **19x19 input ergonomics in gnoweb:** Because 361 clickable Markdown links per turn bloat Markdown size, 9x9 offers a one-click grid in `gnoweb` while 13x13 and 19x19 use the `PlayMove` form inside `gnoweb` — or click directly on any board size (`9x9`, `13x13`, `19x19`) in [`web/index.html`](web/index.html).
-- **On-chain storage deposit:** Creating a match allocates board and history state on-chain (`~10.2–10.4 KB` / `~1.02–1.04 GNOT` storage deposit in local simulation).
-- **Daily tsumego depth:** `r/tengen/daily` checks the critical single-move solution from a curated set of 14 classic shapes rather than multi-branch interactive opponent trees.
-- **Daily answers are public:** realm source code is public on-chain, so the curated solutions can be read by anyone; the daily streak is a friendly honor system, not a contest.
-- **Final tournament tiebreak:** standings order by points, then SOS, then wins; if all three are equal, the lower address string ranks first (the 3-player testnet cup ended in a three-way tie decided this way).
-- **Demo players:** the testnet games were played between our own three test accounts to exercise every path on-chain; they are not ratings of real players.
+| Operation | Gas | Share of the 3 billion limit |
+|---|---|---|
+| `PlayMove` / `PlayMoveWithNote`, 9×9, early in a game (Onyx) | ~11.5M | 0.4% |
+| `ConfirmDeadStones` with scoring and Elo, 9×9 (Onyx) | 15.5M | 0.5% |
+| Worst-case 324-stone capture in one move, 19×19 (`p/goban`) | ~33.8M | 1.1% |
+| `DrawLobbyBoard`: replay 325 moves and draw the animation (Onyx, once) | 1.63B | 54% |
+| Classic game page at move 127 of 325 (query, Onyx) | answers in about 2 s | under the query limit |
+
+A move costs about 0.3M more gas for each stored move, because the game record (moves and position history for superko) loads with the game; a 300-move 19×19 game stays near 100M per move.
+
+Drawing the lobby board is too heavy for a package's `init` (enabling a package on Onyx must stay cheap), so it is a separate transaction that anyone can send once: [`DrawLobbyBoard` on Onyx](https://gnoscan.io/transactions/details?chainId=onyx-1&txhash=D521F83313251053B5E32EE3DD4B9345F95D98935840C9D0662460CEABBB1EDD).
+
+---
+
+## Honest limits
+
+- **Chinese area scoring only** (komi in tenths, `75` = 7.5). Japanese territory rules are not implemented.
+- **19×19 in gnoweb:** 361 clickable links per turn would bloat the page, so 9×9 has a one-click grid while 13×13 and 19×19 use the move form; the web app lets you click on every size.
+- **AI players are small, fast models.** They play legal but weak Go; the point is that an agent's reasoning becomes part of a permanent public record, not the strength of its play.
+- **Storage deposit:** a new game allocates about 10 KB of state (about 1 GNOT of testnet deposit).
+- **Daily puzzle answers are public** in the realm source; the streak is a friendly honour system.
+- **Final tie-break in a cup:** points, then SOS, then wins, then address order.
+- **Demo players:** the replayed testnet games were played between our own test accounts to exercise every path on chain; they are not ratings of real players.
+- **Earlier versions stay on chain:** v1 and v2 (with their games) remain at `r/tengen` and `r/tengen/v2`; v3 adds move notes, names, agent queries and the classic games, and is the one to use.
 
 ---
 
 ## Credits
 
-- **Gno Standard Library & Official Examples (`gnolang/gno`):** `p/nt/avl/v0`, `p/nt/seqid/v0`, `p/nt/mux/v0`, `p/nt/svg/v0`, `p/nt/ufmt/v0`, `p/nt/uassert/v0`, `p/nt/testutils/v0`, `p/nt/markdown/sanitize/v0`, `p/moul/txlink/v0`, `p/moul/md/v0`, and `p/jeronimoalbi/mdform/v0`.
-- **Classic Public-Domain Go Archives & Tsumego:** 110 public-domain 19th-century Shusaku master game SGFs from [Andries Brouwer's CWI archive](https://homepages.cwi.nl/~aeb/go/games/) (`shusaku.tgz`, games `001`–`111` excluding blank record `030`), the 1846 Ear-Reddening Game, and classic public-domain life-and-death shapes.
+- Gno standard library and examples (`gnolang/gno`): `p/nt/avl/v0`, `p/nt/seqid/v0`, `p/nt/mux/v0`, `p/nt/ufmt/v0`, `p/nt/uassert/v0`, `p/nt/markdown/sanitize/v0`, `p/moul/txlink/v0`, `p/moul/md/v0`, `p/jeronimoalbi/mdform/v0`.
+- Classic games: the Shusaku collection at [homepages.cwi.nl/~aeb/go/games](https://homepages.cwi.nl/~aeb/go/games/) (public domain), including the 1846 ear-reddening game; classic public-domain life-and-death shapes for the daily puzzle.
+- House bot: [GNU Go](https://www.gnu.org/software/gnugo/).
 
 ## License
 
