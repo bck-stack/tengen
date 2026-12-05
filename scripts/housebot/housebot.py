@@ -39,8 +39,7 @@ try:  # optional
     import sentry_sdk
 
     if os.environ.get("SENTRY_DSN"):
-        sentry_sdk.init(dsn=os.environ["SENTRY_DSN"], environment=os.environ.get("SENTRY_ENVIRONMENT", "onyx"),
-                        send_default_pii=False)
+        sentry_sdk.init(dsn=os.environ["SENTRY_DSN"], environment=os.environ.get("SENTRY_ENVIRONMENT", "onyx"))
     else:
         sentry_sdk = None  # type: ignore[assignment]
 except ImportError:  # pragma: no cover
@@ -162,7 +161,8 @@ def send(func: str, args: list) -> bool:
     out = subprocess.run(cmd, input=(PASSWORD + "\n").encode(), capture_output=True, timeout=180)
     text = (out.stdout + out.stderr).decode("utf-8", "replace").replace(PASSWORD, "***") if PASSWORD else ""
     if "OK!" in text:
-        log(f"sent {func} {args} {re.search(r'HEIGHT:\s+(\d+)', text).group(1)}")
+        height = re.search(r"HEIGHT:\s+(\d+)", text)
+        log(f"sent {func} {args} at {height.group(1) if height else '?'}")
         return True
     reason = re.search(r"(tengen: [^\n]+)", text)
     # A lagging RPC node can still see the previous turn; the next tick tries again.

@@ -1,0 +1,22 @@
+[Unit]
+Description=Tengen house bot (GNU Go) on the Onyx testnet
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bck-stack
+WorkingDirectory=/home/bck-stack/tengen-bot
+EnvironmentFile=/home/bck-stack/tengen-bot/housebot.env
+EnvironmentFile=/home/bck-stack/tengen-bot/secrets.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/bck-stack/tengen-bot/.venv/bin/python /home/bck-stack/tengen-bot/housebot.py
+Restart=always
+RestartSec=30
+# Shares the VM with Night Shift: keep it small and polite.
+MemoryMax=200M
+CPUQuota=40%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
