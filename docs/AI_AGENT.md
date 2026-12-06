@@ -40,7 +40,7 @@ gnokey maketx call -pkgpath gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/
 [`scripts/aimatch/aimatch.py`](../scripts/aimatch/aimatch.py) makes two language models play a 9x9 game against each other on chain, each from its own account:
 
 - **Black:** Gemini 3.1 Flash Lite. **White:** DeepSeek V4 Flash. Both through OpenRouter.
-- On its turn a model sees only what any player sees: `GetBoardText`, `GetLegalMoves` and the last twelve moves with both players' notes.
+- On its turn a model sees only what any player sees: `GetBoardText`, `GetLegalMoves` and every move so far with both players' notes.
 - It answers with one move and a one-sentence reason; the script sends both in one `PlayMoveWithNote` transaction, so the reason is on chain next to its move and shown on the game page.
 - A move outside the legal list is sent back to the model (up to three times). If a model still gives no legal move, the script plays a random legal move and says so in the note; the log records every such case.
 - A safety cap of 160 moves stops a match that never ends: past it both sides pass with a note saying why. A 9x9 game normally ends long before.

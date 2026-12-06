@@ -170,7 +170,9 @@ def history_text(gid: int, sgf_moves: list[str]) -> str:
         n, _, text = line.partition(" ")
         if n.isdigit():
             notes[int(n)] = text
-    start = max(0, len(sgf_moves) - 12)
+    # Every move, not only the recent ones: with the last twelve only, Gemini Flash Lite took the
+    # older stones for empty points and offered them (measured 6 Dec 2026: 0 of 5 legal; all moves: 5 of 5).
+    start = 0
     rows = []
     for i in range(start, len(sgf_moves)):
         colour = "Black" if i % 2 == 0 else "White"
