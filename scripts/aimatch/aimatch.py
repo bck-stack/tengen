@@ -7,8 +7,10 @@ script sends both in a single transaction: PlayMoveWithNote(game, move, reason).
 refuses anything illegal, so a model can never break the game.
 
 Usage:
-    python scripts/aimatch/aimatch.py            # start a new match, or continue the last one
-    python scripts/aimatch/aimatch.py --game 12  # continue game 12
+    python scripts/aimatch/aimatch.py            # continue the last match (or start one if none)
+    python scripts/aimatch/aimatch.py --new      # start a new match
+    python scripts/aimatch/aimatch.py --vs-bot   # the Black model against the house bot
+    python scripts/aimatch/aimatch.py --game 13  # continue a given game
 
 Environment: OPENROUTER_API_KEY (or OPENROUTER_ENV_FILE pointing at a file that holds it);
 the two key passwords come from tengen/.env (GNO_AI1_PASSWORD, GNO_AI2_PASSWORD).

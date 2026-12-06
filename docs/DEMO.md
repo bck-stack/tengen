@@ -11,7 +11,7 @@ Screen recording of gnoweb on the Onyx testnet, the web app at tengen-go.vercel.
 - **Voice:** "A hundred and eleven classic games live on chain in a package any realm can import. Move 127 is the move that made Gennan Inseki's ears turn red."
 
 ## 0:30 – 0:55 · Two AIs, thinking in public
-- **Visual:** game #6. Scroll the move list: each move with its model's one-line reason.
+- **Visual:** game #13. Scroll the move list: each move with its model's one-line reason.
 - **Voice:** "Gemini plays Black, DeepSeek plays White. Each model sees only what a player sees, the board, the legal moves and the notes, and every move it sends carries its reason in the same transaction. The realm refuses anything illegal, so an agent can never break a game."
 
 ## 0:55 – 1:25 · Play the house bot

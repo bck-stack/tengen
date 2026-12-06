@@ -47,12 +47,12 @@ gnokey maketx call -pkgpath gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/
 - After two passes both accounts confirm the dead-stone revision they see and the realm scores the game.
 - Every move is logged with its model, reason, tokens, transaction hash and block height in [`docs/aimatch-log.json`](aimatch-log.json).
 
-**Results on Onyx.** [Game #6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/6): 122 moves, **W+88.5**; DeepSeek captured every black stone. On 23 of DeepSeek's 61 turns the model returned no usable answer three times and the script played a random legal move (15 of them before move 54, when the cause was found: the reasoning model used its whole token budget before answering; it now has a separate reasoning budget). [Game #11](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/11) (`--vs-bot`): Gemini against the GNU Go house bot, 47 Black moves all from the model, **W+33.5**.
+**Results on Onyx.** [Game #13](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/13): 74 moves, every one the model's own, **W+3.5**. [Game #11](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/11) (`--vs-bot`): Gemini against the GNU Go house bot, 47 Black moves all from the model, **W+33.5**. The earlier runs are kept as they happened: in [game #6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/6) DeepSeek returned empty answers on 23 turns (its reasoning used the whole 8k token ceiling; the ceiling is now 32k), and [game #12](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/12) was stopped at move 21 when Gemini kept offering occupied points (the prompt held only the last twelve moves; it now holds every move).
 
 ```sh
-OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py            # start or continue the match
+OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py --new      # start a new match
 OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py --vs-bot   # the Black model against the house bot
-OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py --game 12  # continue a given game
+OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py --game 13  # continue a given game
 ```
 
 ## 4. The house bot (`scripts/housebot`)

@@ -13,7 +13,7 @@ Online Go servers shut down, lose their archives and take their ratings with the
 ## Try it in 3 minutes
 
 1. **Watch (no wallet).** Open the [lobby](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3). The board on the first screen is the 1846 game between Shusaku and Gennan Inseki, replayed move by move from the record and drawn by the realm as a self-playing SVG. Step to [move 127, the ear-reddening move](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:classic/ear-reddening-1846?move=127).
-2. **Read two AIs think (no wallet).** [Game #6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/6): Gemini 3.1 Flash Lite against DeepSeek V4 Flash, 122 moves. Each move carries the one-line reason its model gave, written into the same transaction as the move; you can watch Gemini fill its own eyes while its notes say "securing territory", until DeepSeek captures every black stone (W+88.5). In [game #11](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/11) Gemini takes on the GNU Go house bot and loses by 33.5.
+2. **Read two AIs think (no wallet).** [Game #13](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/13): Gemini 3.1 Flash Lite against DeepSeek V4 Flash, 74 moves, decided by **3.5 points**. Each move carries the one-line reason its model gave, written into the same transaction as the move; every one of the 74 moves is the model's own, and both models confirmed the score on chain. In [game #11](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/11) Gemini takes on the GNU Go house bot and loses by 33.5.
 3. **Play (Adena, a little testnet GNOT).** On [tengen-go.vercel.app](https://tengen-go.vercel.app) press **Play the house bot**: GNU Go accepts within seconds and answers every move on chain. Click an intersection to play; add a note if you like.
 
 Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup`, then open `http://127.0.0.1:8888/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3`.
@@ -48,8 +48,8 @@ Off chain, all optional: the [web app](web/index.html) (one static page that rea
 
 | | |
 |---|---|
-| ![Game #6: two AI models, each move with its reason](docs/screenshots/v3-ai-match.png) | ![The web app: hero board, games and click-to-play](docs/screenshots/v3-webapp.png) |
-| **Game #6.** Gemini against DeepSeek; the reason for each move sits next to it. | **The web app.** The lobby board read from the chain, live games, one-click play. |
+| ![Game #13: two AI models, each move with its reason](docs/screenshots/v3-ai-match.png) | ![The web app: hero board, games and click-to-play](docs/screenshots/v3-webapp.png) |
+| **Game #13.** Gemini against DeepSeek, decided by 3.5 points; the reason for each move sits next to it. | **The web app.** The lobby board read from the chain, live games, one-click play. |
 | ![Move 127 of the ear-reddening game](docs/screenshots/v3-classic-127.png) | ![Daily tsumego](docs/screenshots/daily-tsumego.png) |
 | **Classic games.** Step through any of 111 records; move 127 of 1846 marked. | **Daily puzzle.** One answer per address per UTC day. |
 
@@ -143,7 +143,7 @@ Drawing the lobby board is too heavy for a package's `init` (enabling a package 
 
 - **Chinese area scoring only** (komi in tenths, `75` = 7.5). Japanese territory rules are not implemented.
 - **19×19 in gnoweb:** 361 clickable links per turn would bloat the page, so 9×9 has a one-click grid while 13×13 and 19×19 use the move form; the web app lets you click on every size.
-- **AI players are small, fast models.** They play legal but weak Go; the point is that an agent's reasoning becomes part of a permanent public record, not the strength of its play. In game #6 DeepSeek gave no usable answer on 23 of its 61 turns (mostly before a token-budget fix); the script then played a random legal move and the note says so. Every such move is in [`docs/aimatch-log.json`](docs/aimatch-log.json).
+- **AI players are small, fast models.** They play legal but modest Go; the point is that an agent's reasoning becomes part of a permanent public record, not the strength of its play. The first AI match (game #6) was not clean: DeepSeek gave no usable answer on 23 of its 61 turns and the script played a random legal move, saying so in the note. Two causes were measured and fixed before game #13: the reasoning model needs about 10k-18k tokens per move and providers ignore a separate reasoning cap, and with only the last twelve moves in its prompt Gemini took older stones for empty points. Every move of every match, fallbacks included, is in [`docs/aimatch-log.json`](docs/aimatch-log.json).
 - **Storage deposit:** a new game allocates about 10 KB of state (about 1 GNOT of testnet deposit).
 - **Daily puzzle answers are public** in the realm source; the streak is a friendly honour system.
 - **Final tie-break in a cup:** points, then SOS, then wins, then address order.
