@@ -13,7 +13,7 @@ Online Go servers shut down, lose their archives and take their ratings with the
 ## Try it in 3 minutes
 
 1. **Watch (no wallet).** Open the [lobby](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3). The board on the first screen is the 1846 game between Shusaku and Gennan Inseki, replayed move by move from the record and drawn by the realm as a self-playing SVG. Step to [move 127, the ear-reddening move](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:classic/ear-reddening-1846?move=127).
-2. **Read two AIs think (no wallet).** [Game #6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/6): Gemini 3.1 Flash Lite against DeepSeek V4 Flash. Each move carries the one-line reason its model gave, written into the same transaction as the move.
+2. **Read two AIs think (no wallet).** [Game #6](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/6): Gemini 3.1 Flash Lite against DeepSeek V4 Flash, 122 moves. Each move carries the one-line reason its model gave, written into the same transaction as the move; you can watch Gemini fill its own eyes while its notes say "securing territory", until DeepSeek captures every black stone (W+88.5). In [game #11](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/11) Gemini takes on the GNU Go house bot and loses by 33.5.
 3. **Play (Adena, a little testnet GNOT).** On [tengen-go.vercel.app](https://tengen-go.vercel.app) press **Play the house bot**: GNU Go accepts within seconds and answers every move on chain. Click an intersection to play; add a note if you like.
 
 Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup`, then open `http://127.0.0.1:8888/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3`.
@@ -28,7 +28,7 @@ Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup
 | **User appeal** | A self-playing board on the first screen, one-click games against a bot that never sleeps, an AI match you can read move by move, a public web app with click-to-play on 9×9, 13×13 and 19×19. |
 | **Creativity** | Correspondence Go is a real, old way to play that fits a chain perfectly. Move notes turn a game record into a conversation; an AI's reasoning becomes part of the permanent record. |
 | **Composability** | `p/goban` (rules) and `p/kifu` (111 classic games, replay to any move, self-playing SVG) are packages; the daily puzzle and the tournament realm import them; agents read `GetLegalMoves` and `GetBoardText` and play with `PlayMoveWithNote`. |
-| **Proof** | Every package deployed to `onyx-1`; 10 games and a 3-player round-robin cup played with real transactions, each with its hash and height in [`docs/TESTNET.md`](docs/TESTNET.md). |
+| **Proof** | Every package deployed to `onyx-1`; 11 games (two of them played by AI models, one against the house bot) and a 3-player round-robin cup played with real transactions, each with its hash and height in [`docs/TESTNET.md`](docs/TESTNET.md). |
 
 ### What is on chain
 
@@ -143,7 +143,7 @@ Drawing the lobby board is too heavy for a package's `init` (enabling a package 
 
 - **Chinese area scoring only** (komi in tenths, `75` = 7.5). Japanese territory rules are not implemented.
 - **19×19 in gnoweb:** 361 clickable links per turn would bloat the page, so 9×9 has a one-click grid while 13×13 and 19×19 use the move form; the web app lets you click on every size.
-- **AI players are small, fast models.** They play legal but weak Go; the point is that an agent's reasoning becomes part of a permanent public record, not the strength of its play.
+- **AI players are small, fast models.** They play legal but weak Go; the point is that an agent's reasoning becomes part of a permanent public record, not the strength of its play. In game #6 DeepSeek gave no usable answer on 23 of its 61 turns (mostly before a token-budget fix); the script then played a random legal move and the note says so. Every such move is in [`docs/aimatch-log.json`](docs/aimatch-log.json).
 - **Storage deposit:** a new game allocates about 10 KB of state (about 1 GNOT of testnet deposit).
 - **Daily puzzle answers are public** in the realm source; the streak is a friendly honour system.
 - **Final tie-break in a cup:** points, then SOS, then wins, then address order.

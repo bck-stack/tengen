@@ -187,12 +187,27 @@ def moves_from_sgf(gid: int) -> list[str]:
     return out
 
 
+HOUSE_BOT = "g1qr7h33snnsxru9meya8mta3xak856esknajewn"
+
+
 def main() -> None:
+    # --vs-bot: the Black model plays the GNU Go house bot, which accepts and answers by itself.
+    vs_bot = "--vs-bot" in sys.argv
+    models = ("B",) if vs_bot else ("B", "W")
     gid = None
     if "--game" in sys.argv:
         gid = int(sys.argv[sys.argv.index("--game") + 1])
-    elif LOG:
+    elif LOG and not vs_bot:
         gid = LOG[-1]["game"]
+    if gid is None and vs_bot:
+        before = int(re.search(r"\((\d+) uint64\)", qeval("GameCount()")).group(1))
+        call("B", "CreateChallenge", [9, 75, "black", HOUSE_BOT, 1440])
+        gid = before + 1
+        for _ in range(60):
+            if game_view(gid)["status"] == "Active":
+                break
+            time.sleep(5)
+        print(f"game {gid} started against the house bot", flush=True)
     if gid is None:
         for side in ("B", "W"):
             call(side, "SetName", [PLAYERS[side]["name"]])
@@ -202,26 +217,35 @@ def main() -> None:
         call("W", "AcceptChallenge", [gid])
         print(f"game {gid} started", flush=True)
 
+    confirmed: set[tuple[str, int]] = set()
     while True:
         view = game_view(gid)
         if view["status"] == "Finished":
             print(f"game {gid} finished: {view['raw'][-200:]}", flush=True)
             break
         if view["status"] == "Scoring":
-            for side in ("B", "W"):
+            for side in models:
                 v = game_view(gid)
                 if v["status"] != "Scoring":
                     break
+                if (side, v["revision"]) in confirmed:
+                    continue
                 try:
                     res = call(side, "ConfirmDeadStones", [gid, v["revision"]])
+                    confirmed.add((side, v["revision"]))
                     LOG.append({"game": gid, "side": side, "model": PLAYERS[side]["model"], "move": "confirm",
                                 "reason": "Agrees to score the final position", **res})
                     save()
                 except SystemExit as exc:
                     print(f"  confirm by {side} not accepted yet: {str(exc)[:120]}", flush=True)
                 time.sleep(4)
+            if vs_bot:
+                time.sleep(15)  # the bot confirms, or disputes and play resumes
             continue
         side = view["turn"]
+        if side not in models:
+            time.sleep(5)  # the house bot's turn: it answers by itself
+            continue
         moves = moves_from_sgf(gid)
         if len(moves) >= MATCH_CAP:
             # Each stored move locks testnet GNOT as storage deposit and the faucet needs a

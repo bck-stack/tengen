@@ -208,7 +208,7 @@
             <div><span>Result</span><b id="fResult">—</b></div>
           </div>
           <input id="noteInput" class="note-in" maxlength="160" placeholder="Optional: why this move? Saved on chain next to it" />
-          <div class="actions">
+          <div class="actions" id="gameActions">
             <button id="passBtn">Pass</button>
             <button id="acceptBtn" class="btn-primary" style="display:none">Accept challenge</button>
             <button id="confirmBtn" style="display:none">Confirm dead stones</button>
@@ -416,7 +416,11 @@
         $("fResult").textContent = g.result || "—";
         $("acceptBtn").style.display = g.status === "Open" && g.creator !== wallet ? "" : "none";
         $("confirmBtn").style.display = g.status === "Scoring" ? "" : "none";
-        $("passBtn").disabled = $("resignBtn").disabled = !(g.status === "Active" || g.status === "Scoring");
+        const inPlay = g.status === "Active" || g.status === "Scoring";
+        $("passBtn").disabled = $("resignBtn").disabled = $("timeoutBtn").disabled = !inPlay;
+        // A finished game is only watched: no note field, no move buttons.
+        $("noteInput").style.display = g.status === "Active" ? "" : "none";
+        $("gameActions").style.display = inPlay || g.status === "Open" ? "" : "none";
         $("sgfLink").href = GNOWEB + WEB_PATH + ":sgf/" + id;
         renderMoves(str(sgfRaw), str(notesRaw), g.size);
         const mine = wallet && ((g.turn === "Black" && g.black === wallet) || (g.turn === "White" && g.white === wallet));
@@ -432,7 +436,7 @@
       el.querySelector("b").textContent = name || "Open seat";
       // The address line only adds something when the player chose a name.
       el.querySelector("small").textContent = addr && name !== short(addr) ? short(addr) : "";
-      el.querySelector(".cap").textContent = caps ? `${caps} captured` : "";
+      el.querySelector(".cap").textContent = caps ? `took ${caps} stone${caps === 1 ? "" : "s"}` : "";
     }
     function clockText(g) {
       if (g.status !== "Active" && g.status !== "Scoring") return "—";
@@ -537,11 +541,13 @@
       if (ok) { hint("Challenge sent. GNU Go accepts within seconds; the board opens by itself.", "ok");
         setTimeout(async () => { const n = parseInt((await qeval("GameCount()")).match(/(\d+)/)[1], 10); openGame(n); }, 3000); }
     });
+    // The newest game where both seats belong to AI models (their names end in "(AI)").
     $("watchAiBtn").addEventListener("click", async () => {
-      const md = await qrender("agents").catch(() => "");
-      const m = md.match(/Game #(\d+)/);
-      if (!m) { toast("The AI match has not started yet."); return; }
-      openGame(parseInt(m[1], 10)); $("play").scrollIntoView();
+      for (const g of allGames) {
+        const [b, w] = await Promise.all([nameOf(g.black), nameOf(g.white)]);
+        if (isAI(b) && isAI(w)) { openGame(g.id); $("play").scrollIntoView(); return; }
+      }
+      toast("No AI match yet.");
     });
 
     // ---- start ----
@@ -550,8 +556,14 @@
       const m = location.hash.match(/game=(\d+)/);
       const first = m ? parseInt(m[1], 10) : (allGames.find((g) => g.status === "Active") || allGames[0] || {}).id;
       if (first) openGame(first);
+      if (m) $("play").scrollIntoView();
     });
     setInterval(loadGames, 30000);
+    // A link to another game on this page (#game=N) opens it without a reload.
+    window.addEventListener("hashchange", () => {
+      const m = location.hash.match(/game=(\d+)/);
+      if (m) { openGame(parseInt(m[1], 10)); $("play").scrollIntoView(); }
+    });
   </script>
 </body>
 </html>
