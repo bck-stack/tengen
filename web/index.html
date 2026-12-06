@@ -8,6 +8,15 @@
   <meta name="description" content="Play Go on a server that can never go offline. Every stone, capture and rating is a Gno.land transaction." />
   <meta property="og:title" content="Tengen: Go, in Go, on Gno" />
   <meta property="og:description" content="Play Go on a server that can never go offline. Watch two AI models play on chain, each move with its reason." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tengen-go.vercel.app/" />
+  <meta property="og:image" content="https://tengen-go.vercel.app/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Tengen: Go, in Go, on Gno" />
+  <meta name="twitter:description" content="Play Go on a server that can never go offline. Watch two AI models play on chain, each move with its reason." />
+  <meta name="twitter:image" content="https://tengen-go.vercel.app/og.png" />
   <style>
     :root {
       --bg: #0f1115; --panel: #171a21; --panel-2: #1d212a; --border: #2a303b;
@@ -162,7 +171,7 @@
         </div>
         <div class="stats" aria-live="polite">
           <div><b id="statGames">…</b>games on chain</div>
-          <div><b id="statLive">…</b>in play now</div>
+          <div><b id="statMoves">…</b>moves on chain</div>
           <div><b>3</b>board sizes</div>
         </div>
       </div>
@@ -360,6 +369,7 @@
     // ---- game list ----
     let allGames = [];
     let filter = "live";
+    let firstList = true;
     async function loadGames() {
       try {
         const count = parseInt((await qeval("GameCount()")).match(/(\d+)/)[1], 10);
@@ -367,7 +377,18 @@
         const ids = []; for (let i = count; i >= 1 && ids.length < 40; i--) ids.push(i);
         const list = await Promise.all(ids.map((id) => getGame(id).catch(() => null)));
         allGames = list.filter(Boolean);
-        $("statLive").textContent = String(allGames.filter((g) => g.status === "Active" || g.status === "Scoring").length);
+        $("statMoves").textContent = allGames.reduce((n, g) => n + (Number(g.moves) || 0), 0).toLocaleString("en-US") + (count > ids.length ? "+" : "");
+        if (firstList) {
+          // Open on a tab that has games, so the first screen never says "Nothing here yet".
+          firstList = false;
+          const has = { live: (g) => g.status === "Active" || g.status === "Scoring", open: (g) => g.status === "Open",
+            done: (g) => g.status === "Finished" && g.result !== "Cancelled" };
+          const first = ["live", "open", "done"].find((f) => allGames.some(has[f]));
+          if (first && first !== filter) {
+            filter = first;
+            document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.f === first)));
+          }
+        }
         renderList();
       } catch (err) {
         $("gameList").innerHTML = `<div class="empty">Games could not be read: ${err.message}</div>`;
