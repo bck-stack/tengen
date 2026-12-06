@@ -28,7 +28,7 @@ Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup
 | **User appeal** | A self-playing board on the first screen, one-click games against a bot that never sleeps, an AI match you can read move by move, a public web app with click-to-play on 9×9, 13×13 and 19×19. |
 | **Creativity** | Correspondence Go is a real, old way to play that fits a chain perfectly. Move notes turn a game record into a conversation; an AI's reasoning becomes part of the permanent record. |
 | **Composability** | `p/goban` (rules) and `p/kifu` (111 classic games, replay to any move, self-playing SVG) are packages; the daily puzzle and the tournament realm import them; agents read `GetLegalMoves` and `GetBoardText` and play with `PlayMoveWithNote`. |
-| **Proof** | Every package deployed to `onyx-1`; 13 games (three of them played by AI models, one of those against the house bot) and a 3-player round-robin cup played with real transactions, each with its hash and height in [`docs/TESTNET.md`](docs/TESTNET.md). |
+| **Proof** | Every package deployed to `onyx-1`; 13 games (four of them played by AI models: three model-against-model matches and one against the house bot) and a 3-player round-robin cup played with real transactions, each with its hash and height in [`docs/TESTNET.md`](docs/TESTNET.md). |
 
 ### What is on chain
 
