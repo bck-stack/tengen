@@ -35,6 +35,9 @@ REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3"
 LOG_PATH = ROOT / "docs" / "aimatch-log.json"
 MAX_PLIES = 160  # a 9x9 game rarely needs more; past it both sides are asked to pass
 MATCH_CAP = 160  # safety cap: past it both sides pass, so a match always ends
+# Measured on OpenRouter (6 Dec 2026): DeepSeek V4 Flash thinks for 10k-18k tokens per move and the
+# providers ignore a separate reasoning cap, so any ceiling of 8k left the answer empty. 32k leaves room.
+MAX_TOKENS = 32000
 
 PLAYERS = {
     "B": {"key": "tengen_ai1", "pw_var": "GNO_AI1_PASSWORD", "addr_var": "GNO_AI1_ADDRESS",
@@ -128,13 +131,13 @@ def ask_model(side: str, board: str, legal: list[str], history: str, plies: int)
         + 'Answer with JSON only: {"move": "<one legal move or PASS>", "reason": "<one sentence, at most 120 characters, why this move>"}'
     )
     body = json.dumps({"model": p["model"], "messages": [{"role": "user", "content": prompt}],
-                       "temperature": 0.4, "max_tokens": 8000, "reasoning": {"max_tokens": 4000}}).encode()
+                       "temperature": 0.4, "max_tokens": MAX_TOKENS}).encode()
     req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body, headers={
         "Authorization": f"Bearer {OPENROUTER_KEY}", "Content-Type": "application/json",
         "X-Title": "Tengen AI match"})
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(req, timeout=90) as r:
+            with urllib.request.urlopen(req, timeout=300) as r:
                 data = json.load(r)
             content = data["choices"][0]["message"]["content"] or ""
             tokens = int(data.get("usage", {}).get("total_tokens", 0))
@@ -150,7 +153,7 @@ def ask_model(side: str, board: str, legal: list[str], history: str, plies: int)
                 {"role": "assistant", "content": content},
                 {"role": "user", "content": f"{move or 'That'} is not a legal move here: the point is taken or the move is not on the list. "
                  f"Pick exactly one of these: {' '.join(legal)} (or PASS). JSON only."}],
-                "temperature": 0.4, "max_tokens": 8000, "reasoning": {"max_tokens": 4000}}).encode()
+                "temperature": 0.4, "max_tokens": MAX_TOKENS}).encode()
             req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body, headers={
                 "Authorization": f"Bearer {OPENROUTER_KEY}", "Content-Type": "application/json",
                 "X-Title": "Tengen AI match"})
@@ -197,7 +200,7 @@ def main() -> None:
     gid = None
     if "--game" in sys.argv:
         gid = int(sys.argv[sys.argv.index("--game") + 1])
-    elif LOG and not vs_bot:
+    elif LOG and not vs_bot and "--new" not in sys.argv:
         gid = LOG[-1]["game"]
     if gid is None and vs_bot:
         before = int(re.search(r"\((\d+) uint64\)", qeval("GameCount()")).group(1))
