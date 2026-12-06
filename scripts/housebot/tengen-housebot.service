@@ -5,12 +5,12 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=bck-stack
-WorkingDirectory=/home/bck-stack/tengen-bot
-EnvironmentFile=/home/bck-stack/tengen-bot/housebot.env
-EnvironmentFile=/home/bck-stack/tengen-bot/secrets.env
+User=tengen
+WorkingDirectory=/home/tengen/tengen-bot
+EnvironmentFile=/home/tengen/tengen-bot/housebot.env
+EnvironmentFile=/home/tengen/tengen-bot/secrets.env
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/bck-stack/tengen-bot/.venv/bin/python /home/bck-stack/tengen-bot/housebot.py
+ExecStart=/home/tengen/tengen-bot/.venv/bin/python /home/tengen/tengen-bot/housebot.py
 Restart=always
 RestartSec=30
 # Shares the VM with Night Shift: keep it small and polite.

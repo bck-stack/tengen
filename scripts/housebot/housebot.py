@@ -50,7 +50,7 @@ def log(msg: str) -> None:
     print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), msg, flush=True)
 
 
-def report(problem: str, exc: BaseException | None = None) -> None:
+def report(problem: str, exc: BaseException | None = None, level: str = "error") -> None:
     log("PROBLEM " + problem)
     if sentry_sdk is None:
         return
@@ -59,7 +59,24 @@ def report(problem: str, exc: BaseException | None = None) -> None:
         if exc is not None:
             sentry_sdk.capture_exception(exc)
         else:
-            sentry_sdk.capture_message(problem, level="error")
+            sentry_sdk.capture_message(problem, level=level)
+
+
+def failure_reason(text: str) -> tuple[str, bool]:
+    """The line that explains a failed gnokey call, and whether a later try can succeed.
+
+    gnokey prints its "Enter password." prompt before anything else, so the raw output
+    used to put the prompt, not the cause, in the Sentry title. RPC timeouts and
+    unreachable nodes are transient: the next tick sends the move again.
+    """
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip() and ln.strip() != "Enter password."]
+    realm = next((ln for ln in lines if ln.startswith("tengen:") or "tengen: " in ln), None)
+    if realm:
+        return realm[realm.index("tengen:"):], False
+    data = next((ln[len("Data:"):].strip() for ln in lines if ln.startswith("Data:")), None)
+    reason = data or (lines[0] if lines else "no output")
+    transient = any(k in reason.lower() for k in ("timeout", "timed out", "connection refused", "connection reset", "eof", "502", "503"))
+    return reason, transient
 
 
 def abci(path: str, data: str) -> str:
@@ -164,12 +181,15 @@ def send(func: str, args: list) -> bool:
         height = re.search(r"HEIGHT:\s+(\d+)", text)
         log(f"sent {func} {args} at {height.group(1) if height else '?'}")
         return True
-    reason = re.search(r"(tengen: [^\n]+)", text)
+    reason, transient = failure_reason(text)
     # A lagging RPC node can still see the previous turn; the next tick tries again.
-    if reason and ("not your turn" in reason.group(1) or "not active" in reason.group(1)):
-        log(f"skip {func} {args}: {reason.group(1)}")
+    if "not your turn" in reason or "not active" in reason:
+        log(f"skip {func} {args}: {reason}")
         return False
-    report(f"{func} {args} failed: {(reason.group(1) if reason else text[-300:])}")
+    if transient:
+        report(f"{func} {args} not sent, retrying next tick: {reason}", level="warning")
+        return False
+    report(f"{func} {args} failed: {reason}")
     return False
 
 
@@ -212,12 +232,39 @@ def handle(game: dict) -> None:
             send("DisputeDeadStones", [game["id"]])
 
 
+# A move costs about 0.3 GNOT, mostly the storage deposit for the game record.
+LOW_BALANCE_UGNOT = int(os.environ.get("LOW_BALANCE_UGNOT", "20000000"))
+BALANCE_EVERY_SECONDS = 3600
+_last_balance_check = 0.0
+_low_reported_day = ""
+
+
+def bot_balance_ugnot() -> int:
+    raw = abci(f"bank/balances/{BOT_ADDR}", "")
+    match = re.search(r"(\d+)ugnot", raw)
+    return int(match.group(1)) if match else 0
+
+
+def check_balance(now: float) -> None:
+    """Once an hour; reports once a day while the bot is low, so it never goes quiet unnoticed."""
+    global _last_balance_check, _low_reported_day
+    if now - _last_balance_check < BALANCE_EVERY_SECONDS:
+        return
+    _last_balance_check = now
+    balance = bot_balance_ugnot()
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    if balance < LOW_BALANCE_UGNOT and _low_reported_day != day:
+        _low_reported_day = day
+        report(f"house bot balance low: {balance / 1e6:.2f} GNOT left (about {balance // 300000} moves)", level="warning")
+
+
 def main() -> None:
     if not BOT_ADDR or not PASSWORD:
         sys.exit("BOT_ADDRESS and BOT_KEY_PASSWORD are required")
     log(f"house bot {BOT_ADDR} on {REALM}")
     while True:
         try:
+            check_balance(time.time())
             count = int(re.search(r"\((\d+) uint64\)", qeval("GameCount()")).group(1))
             for gid in range(max(1, count - SCAN_BACK + 1), count + 1):
                 game = get_game(gid)
