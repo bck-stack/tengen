@@ -342,7 +342,8 @@
     }
     const short = (a) => a ? a.slice(0, 7) + "…" + a.slice(-4) : "";
     const label = async (a) => (await nameOf(a)) || short(a) || "Open seat";
-    const isAI = (n) => /\(AI\)/.test(n);
+    // AI players end their name with "AI" (older names used "(AI)").
+    const isAI = (n) => /(\(AI\)|\sAI)$/.test(n);
 
     // ---- UI helpers ----
     let toastTimer = null;
