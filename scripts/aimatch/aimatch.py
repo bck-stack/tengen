@@ -43,9 +43,9 @@ MAX_TOKENS = 32000
 
 PLAYERS = {
     "B": {"key": "tengen_ai1", "pw_var": "GNO_AI1_PASSWORD", "addr_var": "GNO_AI1_ADDRESS",
-          "model": "google/gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash Lite (AI)"},
+          "model": "google/gemini-3.1-flash-lite", "name": "Gemini Flash Lite AI"},
     "W": {"key": "tengen_ai2", "pw_var": "GNO_AI2_PASSWORD", "addr_var": "GNO_AI2_ADDRESS",
-          "model": "deepseek/deepseek-v4-flash", "name": "DeepSeek V4 Flash (AI)"},
+          "model": "deepseek/deepseek-v4-flash", "name": "DeepSeek V4 Flash AI"},
 }
 
 

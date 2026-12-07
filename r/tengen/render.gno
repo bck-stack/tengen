@@ -49,17 +49,24 @@ func playerLink(a address) string {
 	if a == "" {
 		return "_Open_"
 	}
-	return md.Link(displayName(a), gRealmPath+":player/"+a.String())
+	// md.Link escapes its text itself; passing an escaped name escaped it twice and gnoweb
+	// showed "Gemini 3\.1 Flash Lite \(AI\)" (the escaper is not idempotent).
+	return md.Link(rawName(a), gRealmPath+":player/"+a.String())
 }
 
-// displayName is the player's chosen name, or the shortened address.
-func displayName(a address) string {
+// rawName is the player's chosen name, or the shortened address, not yet escaped.
+func rawName(a address) string {
 	if val := players.Get(a.String()); val != nil {
 		if n := val.(*Player).Name; n != "" {
-			return sanitize.InlineText(n)
+			return n
 		}
 	}
 	return shortAddr(a)
+}
+
+// displayName is rawName escaped once, for text written straight into the page.
+func displayName(a address) string {
+	return sanitize.InlineText(rawName(a))
 }
 
 func gameLink(id uint64, label string) string {

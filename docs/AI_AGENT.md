@@ -57,7 +57,7 @@ OPENROUTER_API_KEY=... python scripts/aimatch/aimatch.py --game 13  # continue a
 
 ## 4. The house bot (`scripts/housebot`)
 
-[`scripts/housebot/housebot.py`](../scripts/housebot/housebot.py) runs around the clock on a small Linux machine with GNU Go. It accepts every open challenge and every challenge sent to it (`g1qr7h33snnsxru9meya8mta3xak856esknajewn`, named "House bot (GNU Go)"), answers each move, and confirms the score when its own count agrees, disputing otherwise. Failures are reported to Sentry.
+[`scripts/housebot/housebot.py`](../scripts/housebot/housebot.py) runs around the clock on a small Linux machine with GNU Go. It accepts every open challenge and every challenge sent to it (`g1qr7h33snnsxru9meya8mta3xak856esknajewn`, named "House bot GNU Go"), answers each move, and confirms the score when its own count agrees, disputing otherwise. Failures are reported to Sentry.
 
 ## 5. The Go bot (`scripts/bot`)
 

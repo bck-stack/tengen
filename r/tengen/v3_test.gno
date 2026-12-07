@@ -65,6 +65,9 @@ func TestSetName(cur realm, t *testing.T) {
 	uassert.Equal(t, "Gemini Flash (AI)", GetPlayer(alice).Name)
 	page := Render("game/" + strconv.FormatUint(gid, 10))
 	uassert.True(t, strings.Contains(page, "Gemini Flash"))
+	// Escaped once inside the player link, so gnoweb shows "(AI)", not "\(AI\)".
+	uassert.True(t, strings.Contains(page, `[Gemini Flash \(AI\)](`))
+	uassert.False(t, strings.Contains(page, `\\(`))
 
 	uassert.AbortsWithMessage(t, cur, "tengen: a name must be 2 to 32 characters",
 		func() { SetName(cross(cur), "x") })
