@@ -50,8 +50,8 @@ def log(msg: str) -> None:
     print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), msg, flush=True)
 
 
-def report(problem: str, exc: BaseException | None = None, level: str = "error") -> None:
-    log("PROBLEM " + problem)
+def report(problem: str, exc: BaseException | None = None, level: str = "error", prefix: str = "PROBLEM") -> None:
+    log(f"{prefix} {problem}")
     if sentry_sdk is None:
         return
     with sentry_sdk.new_scope() as scope:
@@ -258,10 +258,56 @@ def check_balance(now: float) -> None:
         report(f"house bot balance low: {balance / 1e6:.2f} GNOT left (about {balance // 300000} moves)", level="warning")
 
 
+STREAK_REMINDER_SECONDS = 3600
+
+
+class FailureStreak:
+    """One error report per outage, not one per tick.
+
+    On 8 Dec the Onyx RPC (rpc.onyx.testnets.gno.land) stopped answering for everyone and every
+    40 s tick sent a new event to the error tracker, about 90 an hour into a quota shared with other
+    projects. Now the first failed tick of a streak is reported, a still-failing streak is reported
+    once an hour with its count, a different error is reported when it first appears, and the
+    recovery is reported once. Every tick is still written to the local log.
+    """
+
+    def __init__(self) -> None:
+        self.started: float | None = None
+        self.count = 0
+        self.kinds: set[str] = set()
+        self.last_reminder = 0.0
+
+    def failed(self, exc: BaseException, now: float) -> None:
+        kind = type(exc).__name__
+        line = f"tick failed: {kind}: {exc}"
+        if self.started is None:
+            self.started, self.count, self.kinds, self.last_reminder = now, 0, set(), now
+        self.count += 1
+        if kind not in self.kinds:
+            self.kinds.add(kind)
+            report(line, exc)
+        elif now - self.last_reminder >= STREAK_REMINDER_SECONDS:
+            self.last_reminder = now
+            report(f"still failing for {int((now - self.started) // 60)} min ({self.count} ticks): {line}", level="warning")
+        else:
+            log("PROBLEM " + line)
+
+    def succeeded(self, now: float) -> None:
+        if self.started is None:
+            return
+        report(
+            f"recovered after {self.count} failed ticks over {int((now - self.started) // 60)} min ({', '.join(sorted(self.kinds))})",
+            level="info",
+            prefix="OK",
+        )
+        self.started, self.count, self.kinds = None, 0, set()
+
+
 def main() -> None:
     if not BOT_ADDR or not PASSWORD:
         sys.exit("BOT_ADDRESS and BOT_KEY_PASSWORD are required")
     log(f"house bot {BOT_ADDR} on {REALM}")
+    streak = FailureStreak()
     while True:
         try:
             check_balance(time.time())
@@ -270,8 +316,9 @@ def main() -> None:
                 game = get_game(gid)
                 if game["status"] in ("Open", "Active", "Scoring"):
                     handle(game)
+            streak.succeeded(time.time())
         except Exception as exc:  # noqa: BLE001 - the bot must keep running; every error is reported
-            report(f"tick failed: {type(exc).__name__}: {exc}", exc)
+            streak.failed(exc, time.time())
         time.sleep(POLL_SECONDS)
 
 
