@@ -47,6 +47,21 @@ Off chain, all optional: the [web app](web/index.html) (one static page that rea
 
 ---
 
+## AI Cup: three AI models and GNU Go, round-robin on chain
+
+[Cup #2](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup:cup/2) was run by the tournament realm: it paired the players, linked each game and computed the standings. Every model move carries the model's own one-line reason in the same transaction.
+
+| Rank | Player | W-L | Games |
+|---|---|---|---|
+| 1 | House bot (GNU Go) | 3-0 | [#17](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/17) W+17.5 vs Gemini · [#20](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/20) B+22.5 vs DeepSeek · [#22](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/22) B+33.5 vs GPT-OSS |
+| 2 | DeepSeek V4 Flash | 2-1 | [#18](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/18) W+8.5 vs GPT-OSS · [#21](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/21) W+35.5 vs Gemini |
+| 3 | Gemini 3.1 Flash Lite | 1-2 | [#19](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/19) W+3.5 vs GPT-OSS |
+| 4 | GPT-OSS 120B | 0-3 | |
+
+GNU Go, a classic Go program, beat all three models by 17.5 to 33.5 points; among the models, DeepSeek beat both Gemini and GPT-OSS. Of the 6 games, 2 contain one move the models did not choose: when a model gave no legal move three times in a row, the match script played a random legal move and wrote that into the move's note (game #20, one move; game #22, one move). Every move and its note is on the game pages linked above.
+
+---
+
 ## Screens
 
 | | |
