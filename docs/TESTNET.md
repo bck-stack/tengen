@@ -6,6 +6,23 @@
 - **Web UI (gnoweb):** https://onyx.testnets.gno.land
 - **Explorer:** [gnoscan](https://gnoscan.io/?chainId=onyx-1)
 
+### Public RPC stalls, measured (8-9 Dec 2026)
+
+The house bot runs around the clock against the public RPC, and six times in two days it timed out for 4 to 13 minutes. To tell our bug from the network's, we put the bot's packet log (connection headers only) next to the chain's own block data. In every window the blocks kept coming at about 16 a minute, while transactions from everyone fell to 0-1 a minute:
+
+| Window (UTC) | Blocks / min | Txs / min before | during | after |
+|---|---|---|---|---|
+| 8 Dec 09:57-10:09 | 13-18 | 2-13 | 0 (one at 10:05) | 3-7 |
+| 8 Dec 15:56-15:59 | 15-17 | 2-11 | 0 | 4-14 |
+| 8 Dec 16:53-16:57 | 14-18 | 2-16 | 0 (one at 16:55) | 9-19 |
+| 9 Dec 03:21-03:24 | 15-18 | 1-16 | 0 | 4-12 |
+| 9 Dec 17:16-17:20 | 14-16 | 16-25 | 0-2 | 8-17 |
+| 9 Dec 17:24-17:30 | 14-17 | 8-17 | 0-1 | 3-15 |
+
+During a window the connection and TLS handshake complete, the first one to three requests of a polling round are answered as usual, and then one request gets no answer at all. It looked the same before and after the RPC moved from a Cloudflare front to an AWS load balancer (9 Dec, about 04:00 UTC), and it was seen from a second network too. None of the windows began right after one of our transactions. Reported with the data: [gnolang/gno#6604](https://github.com/gnolang/gno/issues/6604).
+
+What the bot does about it: one error report per outage and one when it recovers (not one per 40 s tick), and after a `request timeout` on a broadcast it reads the game back before trying again, because on 9 Dec 11:46 such a timeout came back for a move that had in fact been committed.
+
 ## v3 (current, deployed 6 Dec 2026)
 
 v3 adds move notes (`PlayMoveWithNote`: the reason for a move, stored with it), player names (`SetName`), queries for agents (`GetLegalMoves`, `GetBoardText`, `GetMoveNotes`), the classic games library `p/kifu` with step-through pages, and a lobby whose first screen is the 1846 ear-reddening game playing itself.

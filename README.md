@@ -171,6 +171,7 @@ Drawing the lobby board is too heavy for a package's `init` (enabling a package 
 - **Final tie-break in a cup:** points, then SOS, then wins, then address order.
 - **Demo players:** the replayed testnet games were played between our own test accounts to exercise every path on chain; they are not ratings of real players.
 - **Player names on gnoweb:** the deployed v3 escaped a player's name twice inside links, so punctuation showed as `\(` and `\.` on gnoweb pages. The source is fixed (`r/tengen/render.gno`, `rawName`, with a test) and ships with the next version; until then the players on Onyx use names made of letters, digits and spaces ("Gemini Flash Lite AI", "House bot GNU Go"), which display cleanly.
+- **Public RPC stalls:** a few times a day the Onyx public RPC stops answering for 4-13 minutes while blocks continue; nobody's transactions get in, so the house bot waits it out and answers when it comes back. Measured on 8-9 Dec and reported upstream ([`docs/TESTNET.md`](docs/TESTNET.md#public-rpc-stalls-measured-8-9-dec-2026), [gnolang/gno#6604](https://github.com/gnolang/gno/issues/6604)).
 - **Earlier versions stay on chain:** v1 and v2 (with their games) remain at `r/tengen` and `r/tengen/v2`; v3 adds move notes, names, agent queries and the classic games, and is the one to use.
 
 ---
