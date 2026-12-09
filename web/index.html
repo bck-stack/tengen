@@ -166,6 +166,7 @@
         <p class="lead">A Go server that can never go offline. Every stone, capture, ko and rating is a Gno.land transaction, and the chain is the referee.</p>
         <div class="cta">
           <button id="botBtn" class="btn-primary btn-lg">Play the house bot</button>
+          <a id="dojoLink" class="btn btn-lg" target="_blank" rel="noopener" href="#" title="Your opponent is a Go engine running inside the chain: it answers in the same transaction">Play the chain itself</a>
           <button id="watchAiBtn" class="btn-lg">Watch two AIs play</button>
           <a id="classicsLink" class="btn btn-ghost btn-lg" target="_blank" rel="noopener" href="#">111 classic games</a>
           <a id="aiCupLink" class="btn btn-ghost btn-lg" target="_blank" rel="noopener" href="#">AI Cup standings</a>
@@ -355,6 +356,7 @@
     const AI_CUP = GNOWEB + WEB_PATH + "/cup:cup/2";
     $("aiCupLink").href = AI_CUP;
     $("aiCupPanelLink").href = AI_CUP;
+    $("dojoLink").href = GNOWEB + "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo";
     $("realmLink").href = GNOWEB + WEB_PATH + "$source";
     $("agentsLink").href = GNOWEB + WEB_PATH + ":agents";
     $("earLink").href = GNOWEB + WEB_PATH + ":classic/ear-reddening-1846?move=127";
