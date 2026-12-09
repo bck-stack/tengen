@@ -4,7 +4,7 @@ Each package is simulated first; the broadcast then uses the simulated gas plus 
 The key password is read from tengen/.env (GNO_KEY_PASSWORD) and passed on stdin; it is
 never printed. Results are appended to docs/testnet-v3-log.json.
 
-Usage: python scripts/deploy_v3.py [package ...]   (default: all four, in order)
+Usage: python scripts/deploy_v3.py [package ...]   (default: all, in order)
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ PACKAGES = {
     "tengen": (f"gno.land/r/{OWNER}/tengen/v3", "r/tengen"),
     "daily": (f"gno.land/r/{OWNER}/tengen/v3/daily", "r/daily"),
     "cup": (f"gno.land/r/{OWNER}/tengen/v3/cup", "r/cup"),
+    "engine": (f"gno.land/p/{OWNER}/engine", "p/engine"),
+    "dojo": (f"gno.land/r/{OWNER}/tengen/v3/dojo", "r/dojo"),
 }
 LOG_PATH = ROOT / "docs" / "testnet-v3-log.json"
 

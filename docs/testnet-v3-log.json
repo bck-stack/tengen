@@ -46,5 +46,21 @@
     "height": 1651596,
     "gas_wanted": 74106093,
     "gas_used_simulated": 61755078
+  },
+  {
+    "package": "gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine",
+    "ok": true,
+    "tx_hash": "JIiz/imSzj2zVRMjvjgr9/p38zqmCDW2B3GT7ZsOkOY=",
+    "height": 1733063,
+    "gas_wanted": 16253230,
+    "gas_used_simulated": 13544359
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo",
+    "ok": true,
+    "tx_hash": "sipcbwPkVXC46zU8NPedDhumDcd3ywsRIkJOr9fGzLY=",
+    "height": 1733064,
+    "gas_wanted": 23794819,
+    "gas_used_simulated": 19829016
   }
 ]
