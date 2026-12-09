@@ -3,13 +3,14 @@
 Usage: python scripts/dojo_try.py <key-name> <coord> [<coord> ...]   ("new" starts a game, "resign" resigns)
 The key password comes from tengen/.env (GNO_KEY_PASSWORD); it is never printed.
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GNOKEY = str(Path.home() / ".gno" / "bin" / "gnokey.exe")
 REMOTE = "https://rpc.onyx.testnets.gno.land:443"
-PKG = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo"
+# DOJO_PKG picks the dojo; the second one (dojo/v2) runs engine/v2.
+PKG = os.environ.get("DOJO_PKG", "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo")
 PW = next(l.split("=", 1)[1].strip() for l in (ROOT / ".env").read_text(encoding="utf-8").splitlines() if l.startswith("GNO_KEY_PASSWORD="))
 LOG = ROOT / "docs" / "dojo-log.json"
 
@@ -44,6 +45,7 @@ def main():
                 gid = int(a); continue
             r = call(key, "Play", gid, a)
         r["game"] = gid
+        r["pkg"] = PKG
         print(json.dumps(r), flush=True)
         log.append(r)
         LOG.write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
