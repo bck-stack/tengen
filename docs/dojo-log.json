@@ -49,5 +49,122 @@
     "result": "E7",
     "tail": null,
     "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "F4"
+    ],
+    "ok": true,
+    "gas_used": 58038120,
+    "tx": "RP0clTNDyZiInrxbffltd1r1fgfkYEOKk8MzQz6vpFc=",
+    "result": "F6",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "D6"
+    ],
+    "ok": true,
+    "gas_used": 59201210,
+    "tx": "FxTlxt5FU3Dd+ahrY93U7NP4x98Y6h0on21dBZnv3CM=",
+    "result": "D7",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "C5"
+    ],
+    "ok": true,
+    "gas_used": 60821962,
+    "tx": "sHEzghWcEqSxRb96MvZ9WOPJq4CgQWUvFvaUnkJCe0s=",
+    "result": "C4",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "F6"
+    ],
+    "ok": false,
+    "gas_used": 5425519,
+    "tx": "Enter",
+    "result": null,
+    "tail": "j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/dojo.gno:54\n\n\nStack Trace:\n    0  /gnoroot/tm2/pkg/errors/errors.go:88\n    1  /gnoroot/tm2/pkg/errors/errors.go:103\n    2  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1567\n    3  /gnoroot/gno.land/pkg/sdk/vm/keeper.go:1521\n    4  /usr/local/go/src/runtime/panic.go:783\n    5  /gnoroot/gnovm/pkg/gnolang/machine.go:1891\n... 28 more lines elided,events:[]\n--= /Error =--\n\n",
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "G5"
+    ],
+    "ok": true,
+    "gas_used": 61925316,
+    "tx": "2Ee1TCCnqTkTtNgnt3MF36CQd/v/BsKd1Tx/BgAxfHo=",
+    "result": "G3",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "C6"
+    ],
+    "ok": true,
+    "gas_used": 64343091,
+    "tx": "JByP9l8EFgDR8H3I1zomBHIvFgM0Gf1Tm8428C7hAMc=",
+    "result": "E6",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "F7"
+    ],
+    "ok": true,
+    "gas_used": 65093215,
+    "tx": "V/+rLm+VYeE7z4sWlDfG2wSrE0XLhLWS0w+IfGOREOQ=",
+    "result": "G6",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "B4"
+    ],
+    "ok": true,
+    "gas_used": 64050077,
+    "tx": "le1//rS9f7KBei+7r9EScyfTiRrtE/YloRSEJw9p7TE=",
+    "result": "G4",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "H6"
+    ],
+    "ok": true,
+    "gas_used": 64076133,
+    "tx": "OptsKpaRlMtZJLlNzs7Kdgn1hEeWpspLOcecaIZ5YvQ=",
+    "result": "F5",
+    "tail": null,
+    "game": 1
   }
 ]
