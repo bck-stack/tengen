@@ -28,6 +28,9 @@ PACKAGES = {
     "cup": (f"gno.land/r/{OWNER}/tengen/v3/cup", "r/cup"),
     "engine": (f"gno.land/p/{OWNER}/engine", "p/engine"),
     "dojo": (f"gno.land/r/{OWNER}/tengen/v3/dojo", "r/dojo"),
+    # 10 Dec: the same engine, a third of the gas (one pass over the groups); the dojo that uses it.
+    "engine2": (f"gno.land/p/{OWNER}/engine/v2", "p/engine"),
+    "dojo2": (f"gno.land/r/{OWNER}/tengen/v3/dojo/v2", "r/dojo"),
 }
 LOG_PATH = ROOT / "docs" / "testnet-v3-log.json"
 

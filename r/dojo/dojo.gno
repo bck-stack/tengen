@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine"
+	"gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine/v2"
 	"gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban"
 	"gno.land/p/nt/avl/v0"
 )

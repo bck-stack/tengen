@@ -10,9 +10,9 @@ import (
 )
 
 const (
-	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo"
+	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2"
 	gTengenPath = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3"
-	gEnginePath = "/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine"
+	gEnginePath = "/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine/v2"
 )
 
 // Render serves the dojo in gnoweb: the home page, or "game/<id>".
@@ -58,6 +58,8 @@ func renderHome() string {
 	if n == 0 {
 		sb.WriteString("No games yet.\n")
 	}
+	sb.WriteString("\nThis is the second dojo. It runs `engine/v2`, which picks exactly the same moves as the first engine for about a third of the gas: it finds every group once instead of copying the board for each point it considers. " +
+		"Games against the first engine stay at " + md.Link("the first dojo", "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo") + ".\n")
 	sb.WriteString("\n" + md.Link("Back to the Tengen lobby", gTengenPath) + "\n")
 	return sb.String()
 }

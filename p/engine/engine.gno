@@ -40,6 +40,11 @@ type Choice struct {
 // BestMove returns the move the engine would play for b.Turn. It never
 // mutates b. The returned point is legal under every rule of p/goban,
 // including positional superko.
+//
+// Every group on the board and its liberties are found once; each candidate
+// point is then scored from those groups, without copying the board and
+// playing the stone. The answer is the same as playing it out (see
+// TestSameMovesAsBefore); only the gas is lower.
 func BestMove(b *goban.Board) Choice {
 	if b.IsOver() {
 		return Choice{Pass: true, Reason: "game over"}
@@ -47,30 +52,24 @@ func BestMove(b *goban.Board) Choice {
 	me := b.Turn
 	opp := me.Opponent()
 	n := b.Size
+	g := findGroups(b)
 
 	// Own groups currently in atari: the point that rescues them is valuable.
 	inAtari := make([]int, n*n) // idx -> size of own group whose last liberty it is
-	seen := make([]bool, n*n)
-	for y := 0; y < n; y++ {
-		for x := 0; x < n; x++ {
-			idx := y*n + x
-			if seen[idx] || b.Grid[idx] != me {
-				continue
-			}
-			grp, libs := b.GroupAndLiberties(x, y)
-			for _, p := range grp {
-				seen[p.Y*n+p.X] = true
-			}
-			if len(libs) == 1 {
-				l := libs[0]
-				inAtari[l.Y*n+l.X] += len(grp)
-			}
+	for gi := range g.stones {
+		if g.color[gi] == me && len(g.libs[gi]) == 1 {
+			inAtari[g.libs[gi][0]] += len(g.stones[gi])
 		}
 	}
 
+	sc := &scratch{mark: make([]int, n*n)}
 	best := Choice{Pass: true, Score: PassBelow, Reason: "no move worth playing"}
 	tried := 0
 	early := b.MoveCount() < n*2
+	// Candidates in scan order. The best is the highest score, the earliest on a
+	// tie, that is also legal; only the winners are checked for superko, highest
+	// first, instead of every point that once led the scan.
+	var cands []candidate
 	for y := 0; y < n; y++ {
 		for x := 0; x < n; x++ {
 			idx := y*n + x
@@ -80,7 +79,7 @@ func BestMove(b *goban.Board) Choice {
 			if b.KoPoint.X == x && b.KoPoint.Y == y {
 				continue
 			}
-			s, why, ok := scorePoint(b, x, y, me, opp, inAtari[idx], early)
+			s, why, ok := scorePoint(b, g, sc, x, y, me, opp, inAtari[idx], early)
 			if !ok {
 				continue
 			}
@@ -88,14 +87,22 @@ func BestMove(b *goban.Board) Choice {
 			// Deterministic tie-break from the position hash, so equal
 			// scores do not always resolve to the same corner.
 			tb := int((b.Hash ^ uint64(idx)*0x9e3779b97f4a7c15) >> 61)
-			s = s*8 + tb
-			if best.Pass || s > best.Score {
-				if !b.IsLegal(x, y) { // superko and anything else place() checks
-					continue
-				}
-				best = Choice{Point: goban.Point{X: x, Y: y}, Score: s, Reason: why}
+			cands = append(cands, candidate{x: x, y: y, score: s*8 + tb, why: why})
+		}
+	}
+	for len(cands) > 0 {
+		top := 0
+		for i := 1; i < len(cands); i++ {
+			if cands[i].score > cands[top].score {
+				top = i
 			}
 		}
+		c := cands[top]
+		if b.IsLegal(c.x, c.y) { // superko and anything else place() checks
+			best = Choice{Point: goban.Point{X: c.x, Y: c.y}, Score: c.score, Reason: c.why}
+			break
+		}
+		cands = append(cands[:top], cands[top+1:]...)
 	}
 	best.Tried = tried
 	if !best.Pass {
@@ -107,58 +114,195 @@ func BestMove(b *goban.Board) Choice {
 	return best
 }
 
-// scorePoint plays (x, y) for me on a scratch copy and scores the result.
-func scorePoint(b *goban.Board, x, y int, me, opp goban.Stone, rescues int, early bool) (int, string, bool) {
+type candidate struct {
+	x, y  int
+	score int
+	why   string
+}
+
+// groups holds every group on the board: id per point (-1 when empty), and per
+// group its colour, stones and distinct liberties as point indexes.
+type groups struct {
+	id     []int
+	color  []goban.Stone
+	stones [][]int
+	libs   [][]int
+}
+
+func findGroups(b *goban.Board) *groups {
+	n := b.Size
+	g := &groups{id: make([]int, n*n)}
+	for i := range g.id {
+		g.id[i] = -1
+	}
+	libSeen := make([]int, n*n) // group id + 1 that last counted this liberty
+	for start := 0; start < n*n; start++ {
+		c := b.Grid[start]
+		if c == goban.Empty || g.id[start] >= 0 {
+			continue
+		}
+		gi := len(g.stones)
+		stones := []int{start}
+		var libs []int
+		g.id[start] = gi
+		for head := 0; head < len(stones); head++ {
+			p := stones[head]
+			px, py := p%n, p/n
+			for d := 0; d < 4; d++ {
+				nx, ny := px+dx[d], py+dy[d]
+				if nx < 0 || ny < 0 || nx >= n || ny >= n {
+					continue
+				}
+				q := ny*n + nx
+				switch b.Grid[q] {
+				case goban.Empty:
+					if libSeen[q] != gi+1 {
+						libSeen[q] = gi + 1
+						libs = append(libs, q)
+					}
+				case c:
+					if g.id[q] < 0 {
+						g.id[q] = gi
+						stones = append(stones, q)
+					}
+				}
+			}
+		}
+		g.color = append(g.color, c)
+		g.stones = append(g.stones, stones)
+		g.libs = append(g.libs, libs)
+	}
+	return g
+}
+
+// scratch is reused across candidate points: mark[i] == stamp means "counted".
+type scratch struct {
+	mark  []int
+	stamp int
+}
+
+// scorePoint scores playing (x, y) for me from the groups around it. It returns
+// ok=false where Play would refuse the move (suicide); ko is skipped by the caller.
+func scorePoint(b *goban.Board, g *groups, sc *scratch, x, y int, me, opp goban.Stone, rescues int, early bool) (int, string, bool) {
 	n := b.Size
 	if isOwnEye(b, x, y, me) {
 		return WeightOwnEye, "fills own eye", true
 	}
-	grid := make([]goban.Stone, len(b.Grid))
-	copy(grid, b.Grid)
-	scratch := &goban.Board{
-		Size:       n,
-		Grid:       grid,
-		Turn:       me,
-		KoPoint:    b.KoPoint,
-		Hash:       b.Hash,
-		SeenHashes: map[uint64]bool{},
+	idx := y*n + x
+
+	// Distinct neighbouring groups, own and opponent; opponents with this point
+	// as their last liberty are captured.
+	var own, opps [4]int
+	nOwn, nOpp := 0, 0
+	for d := 0; d < 4; d++ {
+		nx, ny := x+dx[d], y+dy[d]
+		if nx < 0 || ny < 0 || nx >= n || ny >= n {
+			continue
+		}
+		gi := g.id[ny*n+nx]
+		if gi < 0 {
+			continue
+		}
+		if g.color[gi] == me {
+			if !containsInt(own[:nOwn], gi) {
+				own[nOwn] = gi
+				nOwn++
+			}
+		} else if !containsInt(opps[:nOpp], gi) {
+			opps[nOpp] = gi
+			nOpp++
+		}
 	}
-	captured, err := scratch.Play(x, y)
-	if err != nil {
-		return 0, "", false
+	capturedStones := 0
+	var captured [4]int
+	nCap := 0
+	for i := 0; i < nOpp; i++ {
+		if len(g.libs[opps[i]]) == 1 {
+			captured[nCap] = opps[i]
+			nCap++
+			capturedStones += len(g.stones[opps[i]])
+		}
 	}
+
+	// Liberties of the group the new stone joins: the empty neighbours of the
+	// point, the liberties of the joined own groups, and every captured stone
+	// that touches the joined group.
+	sc.stamp++
+	libs := 0
+	groupSize := 1
+	add := func(q int) {
+		if q != idx && sc.mark[q] != sc.stamp {
+			sc.mark[q] = sc.stamp
+			libs++
+		}
+	}
+	for d := 0; d < 4; d++ {
+		nx, ny := x+dx[d], y+dy[d]
+		if nx >= 0 && ny >= 0 && nx < n && ny < n && b.Grid[ny*n+nx] == goban.Empty {
+			add(ny*n + nx)
+		}
+	}
+	for i := 0; i < nOwn; i++ {
+		groupSize += len(g.stones[own[i]])
+		for _, q := range g.libs[own[i]] {
+			add(q)
+		}
+	}
+	for i := 0; i < nCap; i++ {
+		for _, s := range g.stones[captured[i]] {
+			sx, sy := s%n, s/n
+			for d := 0; d < 4; d++ {
+				nx, ny := sx+dx[d], sy+dy[d]
+				if nx < 0 || ny < 0 || nx >= n || ny >= n {
+					continue
+				}
+				q := ny*n + nx
+				if q == idx || (g.id[q] >= 0 && containsInt(own[:nOwn], g.id[q])) {
+					add(s)
+					break
+				}
+			}
+		}
+	}
+	if libs == 0 && capturedStones == 0 {
+		return 0, "", false // suicide
+	}
+
 	score := 0
 	why := "shape"
-	if c := len(captured); c > 0 {
-		score += c * WeightCapture
+	if capturedStones > 0 {
+		score += capturedStones * WeightCapture
 		why = "captures"
 	}
-	grp, libs := scratch.GroupAndLiberties(x, y)
-	if rescues > 0 && len(libs) >= 2 {
+	if rescues > 0 && libs >= 2 {
 		score += rescues * WeightSave
 		if why == "shape" {
 			why = "escapes atari"
 		}
 	}
-	if len(libs) == 1 && len(captured) == 0 {
-		score += len(grp) * WeightSelfAtari
+	if libs == 1 && capturedStones == 0 {
+		score += groupSize * WeightSelfAtari
 		why = "self-atari"
 	}
-	l := len(libs)
+	l := libs
 	if l > 4 {
 		l = 4
 	}
 	score += l * WeightLiberty
 
-	// Opponent groups put in atari by this move.
+	// Opponent groups put in atari by this move, counted once per side they touch
+	// (as the earlier version did). A captured group is gone and does not count.
 	for d := 0; d < 4; d++ {
 		nx, ny := x+dx[d], y+dy[d]
-		if !scratch.InBounds(nx, ny) || scratch.Grid[ny*n+nx] != opp {
+		if nx < 0 || ny < 0 || nx >= n || ny >= n {
 			continue
 		}
-		og, ol := scratch.GroupAndLiberties(nx, ny)
-		if len(ol) == 1 && len(libs) >= 2 {
-			score += len(og) * WeightAtari
+		gi := g.id[ny*n+nx]
+		if gi < 0 || g.color[gi] != opp || containsInt(captured[:nCap], gi) {
+			continue
+		}
+		if len(g.libs[gi]) == 2 && libs >= 2 { // this point was one of its two liberties
+			score += len(g.stones[gi]) * WeightAtari
 			if why == "shape" {
 				why = "ataris"
 			}
@@ -183,6 +327,15 @@ func scorePoint(b *goban.Board, x, y int, me, opp goban.Stone, rescues int, earl
 		}
 	}
 	return score, why, true
+}
+
+func containsInt(xs []int, v int) bool {
+	for _, x := range xs {
+		if x == v {
+			return true
+		}
+	}
+	return false
 }
 
 // isOwnEye reports whether (x, y) is surrounded by me on every side and on at
