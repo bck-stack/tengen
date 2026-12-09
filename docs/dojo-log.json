@@ -1,0 +1,53 @@
+[
+  {
+    "func": "NewGame",
+    "args": [
+      "black"
+    ],
+    "ok": true,
+    "gas_used": 6238801,
+    "tx": "KZ56oy2hxWpvH3xwoiDfTjZRo7FypgwS9LxwdtrEPUM=",
+    "result": "1",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "E5"
+    ],
+    "ok": true,
+    "gas_used": 53987858,
+    "tx": "mpt2Ij8sP+nQnIlFw9gBRpMqlfXw7ct6onqR6H19tg8=",
+    "result": "D4",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "C3"
+    ],
+    "ok": true,
+    "gas_used": 56008830,
+    "tx": "vZcVDaIzi2ifHQK207+HRr8CFc8Rk0I2uWeCTk+9i5I=",
+    "result": "E3",
+    "tail": null,
+    "game": 1
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "G7"
+    ],
+    "ok": true,
+    "gas_used": 56322414,
+    "tx": "2QH8+l1EPOM/3YHy6Pmmk7yVjbmEkG0fspY3ZKRlFXE=",
+    "result": "E7",
+    "tail": null,
+    "game": 1
+  }
+]
