@@ -174,7 +174,14 @@ def play_game(gid: int, black: str, white: str) -> None:
             with LOCK:
                 am.PLAYERS[side] = p  # ask_model reads the model and the colour from PLAYERS[side]
                 move, reason, tokens = am.ask_model(side, board, legal, am.history_text(gid, moves), len(moves))
-        res = tx(p, am.REALM, "PlayMoveWithNote", [gid, move, reason[:150]])
+        try:
+            res = tx(p, am.REALM, "PlayMoveWithNote", [gid, move, reason[:150]])
+        except SystemExit as exc:
+            # A refused move (the realm said no, or the node did not answer) is logged and the
+            # turn is asked again; a thread that died here would stall the round silently.
+            print(f"  {gid}: move {move} by {side} not accepted: {str(exc)[-300:]}", flush=True)
+            time.sleep(10)
+            continue
         log(gid, side, p, move, reason, tokens, res, ply=len(moves) + 1)
         print(f"{gid} {len(moves) + 1:3d} {side} {p['name'][:12]:12s} {move:5s} {reason}", flush=True)
         for _ in range(10):
