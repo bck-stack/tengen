@@ -117,6 +117,25 @@ def call(side: str, func: str, args: list, gas: int = 60_000_000) -> dict:
     raise SystemExit(f"{func} {args} failed: {text[-800:]}")
 
 
+def parse_answer(content: str) -> dict:
+    """The model's {"move", "reason"} answer. Models sometimes stop before the closing brace
+    (game #22, 9 Dec: '{"move":"E4","reason":"..."' three times), so a move and a reason that
+    are there are read even when the JSON is not complete."""
+    m = re.search(r"\{.*\}", content, re.S)
+    if m:
+        try:
+            ans = json.loads(m.group(0))
+            if isinstance(ans, dict) and ans.get("move"):
+                return ans
+        except json.JSONDecodeError:
+            pass
+    mv = re.search(r'"move"\s*:\s*"([^"]+)"', content)
+    if not mv:
+        return {}
+    rs = re.search(r'"reason"\s*:\s*"((?:[^"\\]|\\.)*)', content)
+    return {"move": mv.group(1), "reason": rs.group(1) if rs else ""}
+
+
 def ask_model(side: str, board: str, legal: list[str], history: str, plies: int) -> tuple[str, str, int]:
     p = PLAYERS[side]
     colour = "Black (X)" if side == "B" else "White (O)"
@@ -141,11 +160,15 @@ def ask_model(side: str, board: str, legal: list[str], history: str, plies: int)
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
                 data = json.load(r)
-            content = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            content = choice["message"]["content"] or ""
             tokens = int(data.get("usage", {}).get("total_tokens", 0))
-            m = re.search(r"\{.*\}", content, re.S)
-            ans = json.loads(m.group(0)) if m else {}
+            ans = parse_answer(content)
             move = str(ans.get("move", "")).strip().upper()
+            if not content.strip():
+                # An empty answer says nothing by itself; keep why the provider stopped.
+                print(f"  {side} attempt {attempt + 1}: empty answer (finish_reason={choice.get('finish_reason')!r}, "
+                      f"native={choice.get('native_finish_reason')!r}, completion_tokens={data.get('usage', {}).get('completion_tokens')})", flush=True)
             reason = re.sub(r"\s+", " ", str(ans.get("reason", ""))).strip()[:150]
             if move == "PASS" or move in legal:
                 return move, reason or "No reason given.", tokens

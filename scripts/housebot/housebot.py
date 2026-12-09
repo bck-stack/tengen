@@ -169,7 +169,7 @@ def gnugo(game: dict, commands: list[str]) -> list[str]:
     return [a.lstrip("= ").strip() for a in answers[-(len(commands) + 1):-1]]
 
 
-def send(func: str, args: list) -> bool:
+def send(func: str, args: list, landed=None) -> bool:
     cmd = [GNOKEY, "maketx", "call", "-pkgpath", REALM, "-func", func]
     for a in args:
         cmd += ["-args", str(a)]
@@ -187,6 +187,18 @@ def send(func: str, args: list) -> bool:
         log(f"skip {func} {args}: {reason}")
         return False
     if transient:
+        # "request timeout" from the RPC can come after the transaction was committed (9 Dec,
+        # game 22: J8 landed at move 45 although the call timed out). Read the game back before
+        # raising an alarm; only a move that is really missing is reported.
+        if landed is not None and "timeout" in reason.lower():
+            for _ in range(4):
+                time.sleep(5)
+                try:
+                    if landed():
+                        log(f"{func} {args}: the RPC timed out but the transaction was committed")
+                        return True
+                except Exception:  # noqa: BLE001 - reading the chain failed as well: report below
+                    break
         report(f"{func} {args} not sent, retrying next tick: {reason}", level="warning")
         return False
     report(f"{func} {args} failed: {reason}")
@@ -205,19 +217,20 @@ def handle(game: dict) -> None:
     status = game["status"]
     if status == "Open":
         if game["creator"] != BOT_ADDR and game["opponent"] in ("", BOT_ADDR):
-            send("AcceptChallenge", [game["id"]])
+            send("AcceptChallenge", [game["id"]], landed=lambda: get_game(game["id"])["status"] != "Open")
         return
     color = my_color(game)
     if color is None:
         return
     if status == "Active" and game["turn"][:1] == color:
         move = gnugo(game, [f"genmove {color}"])[0].upper()
+        moved = lambda: get_game(game["id"])["moves"] > game["moves"] or get_game(game["id"])["status"] != "Active"  # noqa: E731
         if move == "RESIGN":
-            send("Resign", [game["id"]])
+            send("Resign", [game["id"]], landed=lambda: get_game(game["id"])["status"] != "Active")
         elif move == "PASS":
-            send("Pass", [game["id"]])
+            send("Pass", [game["id"]], landed=moved)
         else:
-            send("PlayMove", [game["id"], move])
+            send("PlayMove", [game["id"], move], landed=moved)
     elif status == "Scoring":
         mine_agreed = game["agreed_black"] if color == "B" else game["agreed_white"]
         if mine_agreed:
