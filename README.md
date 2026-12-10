@@ -25,7 +25,7 @@ Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./p/engine ./r/tengen ./r/da
 
 | What you are judging | Where to see it |
 |---|---|
-| **Technical** | A pure rules engine (`p/goban`: captures, suicide, simple ko, positional superko, Chinese area scoring, SGF, SVG) checked against 111 classic games move by move; a dead-stone agreement that names the revision it agrees to, so a stale confirmation is refused on chain ([the refused transaction](docs/TESTNET.md)); clocks that always settle; a lobby animation built on chain from a 325-move record; a Go engine that runs inside the Gno VM and answers in the same transaction (`p/engine/v2`, about 14M gas to choose a move on 9×9, a third of the first version's, with the same choices proven over 300+ positions). 141 test functions and an end-to-end file test across five packages, all passing. |
+| **Technical** | A pure rules engine (`p/goban`: captures, suicide, simple ko, positional superko, Chinese area scoring, SGF, SVG) checked against 111 classic games move by move; a dead-stone agreement that names the revision it agrees to, so a stale confirmation is refused on chain ([the refused transaction](docs/TESTNET.md)); clocks that always settle; a lobby animation built on chain from a 325-move record; a Go engine that runs inside the Gno VM and answers in the same transaction (`p/engine/v2`, about 14M gas to choose a move on 9×9, a third of the first version's, with the same choices proven over 300+ positions). 152 test functions and an end-to-end file test across seven packages, all passing. |
 | **User appeal** | A self-playing board on the first screen, an opponent that lives on chain and answers instantly (the dojo), one-click games against a GNU Go bot that never sleeps, an AI match you can read move by move, a public web app with click-to-play on 9×9, 13×13 and 19×19. |
 | **Creativity** | Correspondence Go is a real, old way to play that fits a chain perfectly. Move notes turn a game record into a conversation; an AI's reasoning becomes part of the permanent record. |
 | **Composability** | `p/goban` (rules) and `p/kifu` (111 classic games, replay to any move, self-playing SVG) are packages; the daily puzzle, the tournament realm and the dojo import them; `p/engine` gives any realm a Go opponent with one call (`engine.BestMove(board)`); agents read `GetLegalMoves` and `GetBoardText` and play with `PlayMoveWithNote`. |
@@ -129,14 +129,18 @@ score, _ := goban.ScoreChinese(board, nil, 0)
 
 ## Tests
 
+You need the `gno` and `gnodev` tools ([install](https://docs.gno.land/builders/install); the one-line installer puts them in `~/.gno/bin`). Checked from a fresh clone on 10 Dec 2026: lint clean, all seven packages `ok` in about two minutes.
+
 ```sh
 gno lint ./...
-gno test ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup
+gno test ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup ./p/engine ./r/dojo
 # ok  ./p/goban   70 tests: rules, ko and superko, scoring, SGF, SVG, 110 replayed games with invariants
 # ok  ./p/kifu    5 tests: all 111 records replay to the end; move 127 of 1846 is K11; the animation has one stone per move
 # ok  ./r/tengen  38 tests + 1 end-to-end file test: permissions, clocks, scoring phase, revisions, Elo, notes, names, agent queries, every page
 # ok  ./r/daily   12 tests: all puzzles, rotation, one answer per day, streaks
 # ok  ./r/cup     16 tests: round-robin, Swiss, byes, SOS, game-linking checks
+# ok  ./p/engine   6 tests: takes captures, escapes atari, never fills its own eye, legal and deterministic in self-play, and the same move as the first engine in 300+ positions
+# ok  ./r/dojo     5 tests: the engine answers in the same transaction, opens as Black, ownership guards, illegal moves refused, a full game scored
 ```
 
 ---

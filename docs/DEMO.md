@@ -23,5 +23,5 @@ Screen recording of gnoweb on the Onyx testnet, the web app at tengen-go.vercel.
 - **Voice:** "Dead stones are agreed by revision: a confirmation names exactly the selection the player saw, and an outdated one is refused on chain. Clocks always settle, and nobody, not even the deployer, can change a finished game."
 
 ## 1:45 – 2:00 · Close
-- **Visual:** terminal, `gno test` for the five packages, all `ok`; then the README guarantees list.
+- **Visual:** terminal, `gno test` for the seven packages, all `ok`; then the README guarantees list.
 - **Voice:** "Rules, classic games, tournaments, a daily puzzle and agents, all composable and all on chain. No wagering, just Go. Tengen."
