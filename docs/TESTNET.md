@@ -18,6 +18,13 @@ The house bot runs around the clock against the public RPC, and six times in two
 | 9 Dec 03:21-03:24 | 15-18 | 1-16 | 0 | 4-12 |
 | 9 Dec 17:16-17:20 | 14-16 | 16-25 | 0-2 | 8-17 |
 | 9 Dec 17:24-17:30 | 14-17 | 8-17 | 0-1 | 3-15 |
+| 10 Dec 08:24-08:38 | 15.8 | 8.7 | 0.1 | 6.7 |
+| 10 Dec 17:20-17:25 | 17.1 | 6.9 | 2.2 | 10.5 |
+| 10 Dec 18:23-18:28 | 17.2 | 9.2 | 0.9 | 6.4 |
+| 10 Dec 18:35-19:00 | 17.1 | 6.5 | 0.4 | 8.7 |
+| 10 Dec 19:08-19:36 | 17.1 | 8.8 | 0.3 | 3.5 |
+
+On 10 Dec (rates averaged over each window and the 10 minutes on each side) the windows grew to 25-28 minutes, and from about 19:40 UTC the load balancer itself answered `502` or nothing: at 20:04-20:06 UTC `GET /status` failed the same way from two networks while gnoweb answered. Added to the issue: [gnolang/gno#6604 (comment)](https://github.com/gnolang/gno/issues/6604#issuecomment-7598899853).
 
 During a window the connection and TLS handshake complete, the first one to three requests of a polling round are answered as usual, and then one request gets no answer at all. It looked the same before and after the RPC moved from a Cloudflare front to an AWS load balancer (9 Dec, about 04:00 UTC), and it was seen from a second network too. None of the windows began right after one of our transactions. Reported with the data: [gnolang/gno#6604](https://github.com/gnolang/gno/issues/6604).
 
