@@ -20,9 +20,37 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 RPC = os.environ.get("TENGEN_RPC", "https://rpc.onyx.testnets.gno.land:443")
+# Other operators' Onyx RPCs, comma-separated. On 8-11 Dec the official RPC stopped answering
+# for 4-25 min several times a day while blocks went on (gnolang/gno#6604); the bot sat idle.
+RPCS = [RPC] + [u.strip() for u in os.environ.get("TENGEN_RPC_FALLBACKS", "").split(",") if u.strip() and u.strip() != RPC]
+_rpc_index = 0
+
+
+def rpc() -> str:
+    return RPCS[_rpc_index]
+
+
+def switch_rpc(reason: str) -> None:
+    """After an RPC-level failure, the next try goes to the next RPC in the list (round robin).
+
+    A transaction is signed here; the RPC only relays it, so any Onyx RPC will do. The account
+    sequence number keeps a move from landing twice. With one RPC configured this does nothing.
+    """
+    global _rpc_index
+    if len(RPCS) < 2:
+        return
+    old = rpc()
+    _rpc_index = (_rpc_index + 1) % len(RPCS)
+    log(f"RPC {old} failed ({reason[:120]}); next try on {rpc()}")
+
+
+# Errors that say the RPC, not the realm, failed: a timeout, a refused or dropped connection,
+# or a load balancer page (502/503) where JSON was expected.
+RPC_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError)
 CHAIN = os.environ.get("TENGEN_CHAIN", "onyx-1")
 REALM = os.environ.get("TENGEN_REALM", "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3")
 GNOKEY = os.environ.get("GNOKEY_BIN", "gnokey")
@@ -82,7 +110,7 @@ def failure_reason(text: str) -> tuple[str, bool]:
 def abci(path: str, data: str) -> str:
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "abci_query",
                        "params": {"path": path, "data": __import__("base64").b64encode(data.encode()).decode()}})
-    req = urllib.request.Request(RPC, data=body.encode(), headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(rpc(), data=body.encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
         res = json.load(r)["result"]["response"]["ResponseBase"]
     if res.get("Error"):
@@ -174,7 +202,7 @@ def send(func: str, args: list, landed=None) -> bool:
     for a in args:
         cmd += ["-args", str(a)]
     cmd += ["-gas-fee", "120000ugnot", "-gas-wanted", "120000000", "-insecure-password-stdin",
-            "-broadcast", "-chainid", CHAIN, "-remote", RPC, KEY]
+            "-broadcast", "-chainid", CHAIN, "-remote", rpc(), KEY]
     out = subprocess.run(cmd, input=(PASSWORD + "\n").encode(), capture_output=True, timeout=180)
     text = (out.stdout + out.stderr).decode("utf-8", "replace").replace(PASSWORD, "***") if PASSWORD else ""
     if "OK!" in text:
@@ -200,6 +228,7 @@ def send(func: str, args: list, landed=None) -> bool:
                 except Exception:  # noqa: BLE001 - reading the chain failed as well: report below
                     break
         report(f"{func} {args} not sent, retrying next tick: {reason}", level="warning")
+        switch_rpc(reason)
         return False
     report(f"{func} {args} failed: {reason}")
     return False
@@ -319,7 +348,7 @@ class FailureStreak:
 def main() -> None:
     if not BOT_ADDR or not PASSWORD:
         sys.exit("BOT_ADDRESS and BOT_KEY_PASSWORD are required")
-    log(f"house bot {BOT_ADDR} on {REALM}")
+    log(f"house bot {BOT_ADDR} on {REALM} via {', '.join(RPCS)}")
     streak = FailureStreak()
     while True:
         try:
@@ -332,6 +361,8 @@ def main() -> None:
             streak.succeeded(time.time())
         except Exception as exc:  # noqa: BLE001 - the bot must keep running; every error is reported
             streak.failed(exc, time.time())
+            if isinstance(exc, RPC_ERRORS):
+                switch_rpc(f"{type(exc).__name__}: {exc}")
         time.sleep(POLL_SECONDS)
 
 
