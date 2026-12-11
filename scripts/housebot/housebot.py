@@ -88,6 +88,9 @@ def report(problem: str, exc: BaseException | None = None, level: str = "error",
         return
     with sentry_sdk.new_scope() as scope:
         scope.set_tag("component", "housebot")
+        # A timeout does not name its host; this is the RPC the failed call went to (report runs
+        # before switch_rpc moves on).
+        scope.set_tag("rpc", rpc())
         if exc is not None:
             sentry_sdk.capture_exception(exc)
         else:
