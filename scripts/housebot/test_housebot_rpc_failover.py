@@ -70,6 +70,26 @@ hb.subprocess = types.SimpleNamespace(run=lambda *a, **k: types.SimpleNamespace(
 assert hb.send("PlayMove", [22, "J8"]) is False
 assert hb.rpc() == "https://official:443"
 
+# 11 Dec 08:45 UTC: a JSON-RPC error envelope (no "result") is the RPC's failure, with its body.
+import io
+
+
+class _Resp(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+hb.urllib.request.urlopen = lambda req, timeout: _Resp(b'{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"Internal error","data":"request timeout"}}')
+try:
+    hb.qeval("GetGame(3)")
+    raise AssertionError("expected RpcError")
+except hb.RpcError as exc:
+    assert isinstance(exc, hb.RPC_ERRORS)
+    assert "answered without a result" in str(exc) and "request timeout" in str(exc), str(exc)
+
 # One RPC configured: switching does nothing.
 hb.RPCS = ["https://official:443"]
 hb._rpc_index = 0

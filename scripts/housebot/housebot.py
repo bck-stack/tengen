@@ -48,9 +48,13 @@ def switch_rpc(reason: str) -> None:
     log(f"RPC {old} failed ({reason[:120]}); next try on {rpc()}")
 
 
+class RpcError(RuntimeError):
+    """The RPC answered with a JSON-RPC error (no "result"), not with the realm's answer."""
+
+
 # Errors that say the RPC, not the realm, failed: a timeout, a refused or dropped connection,
-# or a load balancer page (502/503) where JSON was expected.
-RPC_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError)
+# a load balancer page (502/503) where JSON was expected, or a JSON-RPC error envelope.
+RPC_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError, RpcError)
 CHAIN = os.environ.get("TENGEN_CHAIN", "onyx-1")
 REALM = os.environ.get("TENGEN_REALM", "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3")
 GNOKEY = os.environ.get("GNOKEY_BIN", "gnokey")
@@ -112,7 +116,15 @@ def abci(path: str, data: str) -> str:
                        "params": {"path": path, "data": __import__("base64").b64encode(data.encode()).decode()}})
     req = urllib.request.Request(rpc(), data=body.encode(), headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        res = json.load(r)["result"]["response"]["ResponseBase"]
+        raw = r.read()
+    envelope = json.loads(raw)
+    # 11 Dec 08:45 UTC: an answer without "result" raised a bare KeyError('result') and the body
+    # was lost. By JSON-RPC a response carries either "result" or "error"; realm errors come
+    # inside result.response, so a missing "result" is the RPC's failure.
+    if not isinstance(envelope, dict) or "result" not in envelope:
+        body = json.dumps(envelope.get("error")) if isinstance(envelope, dict) and "error" in envelope else raw[:200].decode("utf-8", "replace")
+        raise RpcError(f"{rpc()} answered without a result: {body[:200]}")
+    res = envelope["result"]["response"]["ResponseBase"]
     if res.get("Error"):
         raise RuntimeError(f"{path} {data}: {res.get('Log', '')[:200]}")
     import base64
