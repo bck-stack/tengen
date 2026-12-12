@@ -82,7 +82,14 @@ def log(msg: str) -> None:
     print(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), msg, flush=True)
 
 
-def report(problem: str, exc: BaseException | None = None, level: str = "error", prefix: str = "PROBLEM") -> None:
+def report(
+    problem: str,
+    exc: BaseException | None = None,
+    level: str = "error",
+    prefix: str = "PROBLEM",
+    rpc_url: str | None = None,
+    fingerprint: list[str] | None = None,
+) -> None:
     log(f"{prefix} {problem}")
     if sentry_sdk is None:
         return
@@ -90,7 +97,9 @@ def report(problem: str, exc: BaseException | None = None, level: str = "error",
         scope.set_tag("component", "housebot")
         # A timeout does not name its host; this is the RPC the failed call went to (report runs
         # before switch_rpc moves on).
-        scope.set_tag("rpc", rpc())
+        scope.set_tag("rpc", rpc_url or rpc())
+        if fingerprint:
+            scope.fingerprint = fingerprint
         if exc is not None:
             sentry_sdk.capture_exception(exc)
         else:
@@ -114,11 +123,53 @@ def failure_reason(text: str) -> tuple[str, bool]:
     return reason, transient
 
 
+READ_TIMEOUT = float(os.environ.get("RPC_READ_TIMEOUT", "15"))
+
+
 def abci(path: str, data: str) -> str:
+    """A read query, tried on every RPC in the list before it fails.
+
+    11 Dec 20:27 to 12 Dec 11:17 UTC the bot had two RPCs and 15 failed reads: 7 were AviaOne
+    answering -32600 "i/o timeout" once, 8 were the official RPC timing out. Each failed read failed
+    its tick, and the next tick went to the other RPC; four times that was the official RPC during
+    one of its outages or within 20 minutes of one, so a second tick failed too. endpoints-api.cumulo.com.es,
+    probing from four regions, scores the official RPC 52 of 100 and lists four other operators'
+    Onyx RPCs at 89 to 100. A read now moves to the next RPC at once; only a read that fails on
+    every RPC fails the tick, which is an outage and is reported as one. Each move is still
+    reported, as a warning grouped by the RPC that failed.
+    """
+    failures: list[tuple[str, BaseException]] = []
+    for attempt in range(len(RPCS)):
+        tried = rpc()
+        try:
+            answer = _abci_once(path, data)
+        except RPC_ERRORS as exc:
+            failures.append((tried, exc))
+            if attempt + 1 == len(RPCS):
+                break
+            switch_rpc(f"{type(exc).__name__}: {exc}")
+            continue
+        for url, exc in failures:
+            report(
+                f"RPC {failed_host(url)} failed on a read ({type(exc).__name__}: {str(exc)[:160]}); {failed_host(rpc())} answered",
+                level="warning",
+                prefix="WARN",
+                rpc_url=url,
+                fingerprint=["rpc-failover", failed_host(url)],
+            )
+        return answer
+    raise failures[-1][1]
+
+
+def failed_host(url: str) -> str:
+    return url.split("//", 1)[-1].split("/", 1)[0]
+
+
+def _abci_once(path: str, data: str) -> str:
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "abci_query",
                        "params": {"path": path, "data": __import__("base64").b64encode(data.encode()).decode()}})
     req = urllib.request.Request(rpc(), data=body.encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=READ_TIMEOUT) as r:
         raw = r.read()
     envelope = json.loads(raw)
     # 11 Dec 08:45 UTC: an answer without "result" raised a bare KeyError('result') and the body
