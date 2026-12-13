@@ -121,6 +121,19 @@ seen.clear()
 assert hb.qeval("GameCount()") == "(24 uint64)"
 assert seen == ["https://gnoland-testnet-rpc.itrocket.net:443"]
 
+# 13 Dec: ITRocket and Hazen answered urllib's default User-Agent with 403. Every read names the bot.
+agents: list[str] = []
+
+
+def record_agent(req, timeout):
+    agents.append(req.get_header("User-agent"))
+    return _Resp(OK)
+
+
+hb.urllib.request.urlopen = record_agent
+assert hb.qeval("GameCount()") == "(24 uint64)"
+assert agents == [hb.USER_AGENT] and agents[0].startswith("tengen-housebot/"), agents
+
 # One RPC configured: switching does nothing.
 hb.RPCS = ["https://official:443"]
 hb._rpc_index = 0

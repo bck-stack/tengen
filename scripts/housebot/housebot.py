@@ -124,6 +124,10 @@ def failure_reason(text: str) -> tuple[str, bool]:
 
 
 READ_TIMEOUT = float(os.environ.get("RPC_READ_TIMEOUT", "15"))
+# 13 Dec 2026: two fallback RPCs answered every read from the VM with HTTP 403, and curl's same
+# request with 200. They refuse urllib's default "Python-urllib/3.x"; Hazen accepts a client that
+# names itself, ITRocket does not (it is off the list). gnokey's own Go client is accepted by both.
+USER_AGENT = "tengen-housebot/1.0 (+https://github.com/bck-stack)"
 
 
 def abci(path: str, data: str) -> str:
@@ -168,7 +172,7 @@ def failed_host(url: str) -> str:
 def _abci_once(path: str, data: str) -> str:
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "abci_query",
                        "params": {"path": path, "data": __import__("base64").b64encode(data.encode()).decode()}})
-    req = urllib.request.Request(rpc(), data=body.encode(), headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(rpc(), data=body.encode(), headers={"Content-Type": "application/json", "User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=READ_TIMEOUT) as r:
         raw = r.read()
     envelope = json.loads(raw)
