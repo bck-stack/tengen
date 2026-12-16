@@ -39,6 +39,7 @@ PACKAGES = {
     "dojo3": (f"gno.land/r/{OWNER}/tengen/v3/dojo/v3", "r/dojo"),
     "arena2": (f"gno.land/r/{OWNER}/tengen/v3/arena/v2", "r/arena"),
     "samplebot2": (f"gno.land/r/{OWNER}/tengen/v3/samplebot/v2", "r/samplebot"),
+    "dojo4": (f"gno.land/r/{OWNER}/tengen/v3/dojo/v4", "r/dojo"),
 }
 LOG_PATH = ROOT / "docs" / "testnet-v3-log.json"
 

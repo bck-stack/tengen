@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
 	gTengenPath = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3"
 	gEnginePath = "/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine/v2"
 )
@@ -58,8 +58,8 @@ func renderHome() string {
 	if n == 0 {
 		sb.WriteString("No games yet.\n")
 	}
-	sb.WriteString("\nThis is the third dojo. Like the second it runs `engine/v2`, which picks exactly the same moves as the first engine for about a third of the gas. " +
-		"What changed is who can touch a game: the earlier dojos returned a live board to any realm that asked, and a method call on it could pass in someone's open game; this one returns copies. " +
+	sb.WriteString("\nThe engine is `engine/v2`: the same moves as the first engine for about a third of the gas. " +
+		"Every getter of this realm returns a value or a copy, so another realm can read a game but only its player can move in it. " +
 		"Earlier games stay at " + md.Link("the first dojo", "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo") + " and " + md.Link("the second", "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2") + ".\n")
 	sb.WriteString("\n" + md.Link("Back to the Tengen lobby", gTengenPath) + "\n")
 	return sb.String()

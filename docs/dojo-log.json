@@ -500,5 +500,174 @@
     "tail": null,
     "game": 1,
     "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "NewGame",
+    "args": [
+      "black"
+    ],
+    "ok": true,
+    "gas_used": 8166717,
+    "tx": "WTS+h0TcSeYQ+xmI6q7bIzO+i1trDNHoaR9lFvEKP7E=",
+    "result": "9",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4",
+    "note": "read from the block: the reply did not reach the script"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "E5"
+    ],
+    "ok": true,
+    "gas_used": 27768719,
+    "tx": "zjFXeuNv/c1Qr5CfqN3tuSGIUAAHpsIcY1DHPAfoBxY=",
+    "result": "D4",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "C3"
+    ],
+    "ok": true,
+    "gas_used": 28361346,
+    "tx": "Ff/lUglao23xJbdIMdMhRiShGqXUNbXYoaVxahc1R9k=",
+    "result": "E3",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "G7"
+    ],
+    "ok": true,
+    "gas_used": 28781668,
+    "tx": "EKBSx5nVi30D6zkgKAmWn1uO518J9n2g5vScYgBLi0M=",
+    "result": "E7",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "F4"
+    ],
+    "ok": true,
+    "gas_used": 29197030,
+    "tx": "1fcNo80QHsHbv23IgW0IUr3YBHuaipbJ/S2x9Nb5MhY=",
+    "result": "F6",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4",
+    "note": "read from the block: the reply did not reach the script"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "D6"
+    ],
+    "ok": true,
+    "gas_used": 30043894,
+    "tx": "w4vdtGSIzkSTeOBYri8S0TqtvXh7hmm1UXkPanYViSQ=",
+    "result": "D7",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "C5"
+    ],
+    "ok": true,
+    "gas_used": 30628761,
+    "tx": "ZbFwOeuA3sCDbobYBJvNWxZH5H3itNmH8Yjd8ooO2/s=",
+    "result": "C4",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "G5"
+    ],
+    "ok": true,
+    "gas_used": 30166647,
+    "tx": "XIN1/hATHgGw/LMC2QoM14k7BosV9w8lihUEeNNaUxo=",
+    "result": "G3",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "C6"
+    ],
+    "ok": true,
+    "gas_used": 31893783,
+    "tx": "BgtPlEsQydro7hMweCZGp9X9KY6nilfM/LRKBLypv7E=",
+    "result": "E6",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "F7"
+    ],
+    "ok": true,
+    "gas_used": 32161170,
+    "tx": "FE2Gf1FLPF2mU9I0jt7+FOjgQC9zLrgX9O8U+f6K2y0=",
+    "result": "G6",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "B4"
+    ],
+    "ok": true,
+    "gas_used": 31544378,
+    "tx": "zKyIBPXfNGuUCxTeo80VhyDaPt+wlpmo77Vv1BAwksE=",
+    "result": "G4",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
+  },
+  {
+    "func": "Play",
+    "args": [
+      9,
+      "H6"
+    ],
+    "ok": true,
+    "gas_used": 32715767,
+    "tx": "nwIH55oTrKlamBHbZA1KJki/WYjhfCPXOQgpTHvKh/Q=",
+    "result": "F5",
+    "tail": null,
+    "game": 9,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4"
   }
 ]
