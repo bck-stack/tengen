@@ -5,6 +5,10 @@
 // positional superko) on a 9x9 board and end after two passes, scored by area
 // with every stone on the board counted as alive (Tromp-Taylor style), so the
 // result needs no agreement and anyone can recompute it.
+//
+// The exported getters return values and copies. In Gno a method called on a
+// stored object may write to the realm that stores it, so a getter that handed
+// out the live *goban.Board would let any realm pass or play in your game.
 package dojo
 
 import (
@@ -24,8 +28,22 @@ const (
 	MaxPlies   = 250
 )
 
-// Game is one game between a player and the engine.
-type Game struct {
+// GameView is the state of one game, as a value. GetBoard returns a copy of its
+// board.
+type GameView struct {
+	ID          int
+	Player      address
+	PlayerColor string // "Black" or "White"
+	Moves       int
+	Turn        string // "Black" or "White"
+	Over        bool
+	Result      string // "B+12.5", "W+3.5", "B+R" (resignation) ...
+	PlayerWon   bool
+	StartHeight int64
+	EndHeight   int64
+}
+
+type game struct {
 	ID          int
 	Player      address
 	PlayerColor goban.Stone
@@ -39,7 +57,7 @@ type Game struct {
 }
 
 var (
-	games       *avl.Tree // id (zero-padded) -> *Game
+	games       *avl.Tree // id (zero-padded) -> *game
 	nextID      = 1
 	playerWins  int
 	engineWins  int
@@ -59,13 +77,35 @@ func key(id int) string {
 	return s
 }
 
-// GetGame returns a game by id; it panics if the id is unknown.
-func GetGame(id int) *Game {
+func mustGame(id int) *game {
 	v := games.Get(key(id))
 	if v == nil {
 		panic("dojo: no such game")
 	}
-	return v.(*Game)
+	return v.(*game)
+}
+
+// GetGame returns the state of a game; it panics if the id is unknown.
+func GetGame(id int) GameView {
+	g := mustGame(id)
+	return GameView{
+		ID:          g.ID,
+		Player:      g.Player,
+		PlayerColor: g.PlayerColor.String(),
+		Moves:       g.Board.MoveCount(),
+		Turn:        g.Board.Turn.String(),
+		Over:        g.Over,
+		Result:      g.Result,
+		PlayerWon:   g.PlayerWon,
+		StartHeight: g.StartHeight,
+		EndHeight:   g.EndHeight,
+	}
+}
+
+// GetBoard returns a copy of the board of a game. Playing on the copy does not
+// touch the game.
+func GetBoard(id int) *goban.Board {
+	return mustGame(id).Board.Clone()
 }
 
 // NewGame starts a 9x9 game against the engine. color is "black" (you move
@@ -88,7 +128,7 @@ func NewGame(cur realm, color string) int {
 	if err != nil {
 		panic(err)
 	}
-	g := &Game{
+	g := &game{
 		ID:          nextID,
 		Player:      caller,
 		PlayerColor: pc,
@@ -110,7 +150,7 @@ func NewGame(cur realm, color string) int {
 // game is scored and closed.
 func Play(cur realm, id int, coord string) string {
 	caller := cur.Previous().Address()
-	g := GetGame(id)
+	g := mustGame(id)
 	if g.Player != caller {
 		panic("dojo: not your game")
 	}
@@ -136,7 +176,7 @@ func Play(cur realm, id int, coord string) string {
 // Resign ends your game as a loss.
 func Resign(cur realm, id int) {
 	caller := cur.Previous().Address()
-	g := GetGame(id)
+	g := mustGame(id)
 	if g.Player != caller {
 		panic("dojo: not your game")
 	}
@@ -149,7 +189,7 @@ func Resign(cur realm, id int) {
 }
 
 // engineReply plays the engine's move and returns it as text.
-func engineReply(g *Game) string {
+func engineReply(g *game) string {
 	ch := engine.BestMove(g.Board)
 	totalPlies++
 	if ch.Pass || g.Board.MoveCount() >= MaxPlies {
@@ -166,7 +206,7 @@ func engineReply(g *Game) string {
 	return goban.FormatCoord(ch.Point, BoardSize)
 }
 
-func finishIfOver(g *Game) bool {
+func finishIfOver(g *game) bool {
 	if !g.Board.IsOver() {
 		return false
 	}
@@ -179,7 +219,7 @@ func finishIfOver(g *Game) bool {
 	return true
 }
 
-func closeGame(g *Game, playerWon bool) {
+func closeGame(g *game, playerWon bool) {
 	g.Over = true
 	g.PlayerWon = playerWon
 	g.EndHeight = runtime.ChainHeight()

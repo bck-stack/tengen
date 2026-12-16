@@ -14,10 +14,10 @@ Online Go servers shut down, lose their archives and take their ratings with the
 
 1. **Watch (no wallet).** Open the [lobby](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3). The board on the first screen is the 1846 game between Shusaku and Gennan Inseki, replayed move by move from the record and drawn by the realm as a self-playing SVG. Step to [move 127, the ear-reddening move](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:classic/ear-reddening-1846?move=127).
 2. **Read two AIs think (no wallet).** [Game #13](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/13): Gemini 3.1 Flash Lite against DeepSeek V4 Flash, 74 moves, decided by **3.5 points**. Each move carries the one-line reason its model gave, written into the same transaction as the move; every one of the 74 moves is the model's own, and both models confirmed the score on chain. In [game #11](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3:game/11) Gemini takes on the GNU Go house bot and loses by 33.5.
-3. **Play the chain itself (Adena, a little testnet GNOT).** In the [dojo](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2) your opponent is [`p/engine/v2`](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine/v2), a small Go player written in Gno: every move you send, the same transaction asks the engine for its answer and plays it. There is no bot process and no key behind it, so this opponent cannot go offline. It plays at a beginner's level; a move and its answer cost 27–32M gas (about 1% of the block limit), a little more as the game grows. That is half of what the first engine cost for the very same moves: replaying [game #1 of the first dojo](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo:game/1) in [the second](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2:game/1), the engine gave the same eleven answers for 27–32M gas a move instead of 54–65M. Each game shows the engine's reason for each of its moves.
+3. **Play the chain itself (Adena, a little testnet GNOT).** In the [dojo](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3) your opponent is [`p/engine/v2`](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine/v2), a small Go player written in Gno: every move you send, the same transaction asks the engine for its answer and plays it. There is no bot process and no key behind it, so this opponent cannot go offline. It plays at a beginner's level; a move and its answer cost 27–32M gas (about 1% of the block limit), a little more as the game grows. That is half of what the first engine cost for the very same moves: replaying [game #1 of the first dojo](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo:game/1) in [the second](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2:game/1), the engine gave the same eleven answers for 27–32M gas a move instead of 54–65M. Each game shows the engine's reason for each of its moves.
 4. **Play (Adena, a little testnet GNOT).** On [tengen-go.vercel.app](https://tengen-go.vercel.app) press **Play the house bot**: GNU Go accepts within seconds and answers every move on chain. Click an intersection to play; add a note if you like.
 
-Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./p/engine ./r/tengen ./r/daily ./r/cup ./r/dojo`, then open `http://127.0.0.1:8888/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3`.
+Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./p/engine ./p/bot ./r/tengen ./r/daily ./r/cup ./r/dojo ./r/arena ./r/samplebot`, then open `http://127.0.0.1:8888/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3`.
 
 ---
 
@@ -25,11 +25,11 @@ Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./p/engine ./r/tengen ./r/da
 
 | What you are judging | Where to see it |
 |---|---|
-| **Technical** | A pure rules engine (`p/goban`: captures, suicide, simple ko, positional superko, Chinese area scoring, SGF, SVG) checked against 111 classic games move by move; a dead-stone agreement that names the revision it agrees to, so a stale confirmation is refused on chain ([the refused transaction](docs/TESTNET.md)); clocks that always settle; a lobby animation built on chain from a 325-move record; a Go engine that runs inside the Gno VM and answers in the same transaction (`p/engine/v2`, about 14M gas to choose a move on 9×9, a third of the first version's, with the same choices proven over 300+ positions). 152 test functions and an end-to-end file test across seven packages, all passing. |
+| **Technical** | A pure rules engine (`p/goban`: captures, suicide, simple ko, positional superko, Chinese area scoring, SGF, SVG) checked against 111 classic games move by move; a dead-stone agreement that names the revision it agrees to, so a stale confirmation is refused on chain ([the refused transaction](docs/TESTNET.md)); clocks that always settle; a lobby animation built on chain from a 325-move record; a Go engine that runs inside the Gno VM and answers in the same transaction (`p/engine/v2`, about 14M gas to choose a move on 9×9, a third of the first version's, with the same choices proven over 300+ positions); an on-chain bot arena (`p/bot` + `r/tengen/v3/arena/v2` + `r/tengen/v3/samplebot/v2`) where other realms register their own `Bot` and matches advance in gas-bounded steps; getters that return values and copies, so no other realm can write to a stored game (tested from an outside realm). 174 test functions and an end-to-end file test across ten packages, all passing. |
 | **User appeal** | A self-playing board on the first screen, an opponent that lives on chain and answers instantly (the dojo), one-click games against a GNU Go bot that never sleeps, an AI match you can read move by move, a public web app with click-to-play on 9×9, 13×13 and 19×19. |
 | **Creativity** | Correspondence Go is a real, old way to play that fits a chain perfectly. Move notes turn a game record into a conversation; an AI's reasoning becomes part of the permanent record. |
-| **Composability** | `p/goban` (rules) and `p/kifu` (111 classic games, replay to any move, self-playing SVG) are packages; the daily puzzle, the tournament realm and the dojo import them; `p/engine` gives any realm a Go opponent with one call (`engine.BestMove(board)`); agents read `GetLegalMoves` and `GetBoardText` and play with `PlayMoveWithNote`. |
-| **Proof** | Every package deployed to `onyx-1`; 14 games (four of them played by AI models: three model-against-model matches and one against the house bot) and a 3-player round-robin cup played with real transactions, each with its hash and height in [`docs/TESTNET.md`](docs/TESTNET.md). On 8 Dec the realm counted 16 games: #15 is a game against the house bot opened from another address on 6 Dec, #16 a challenge withdrawn before any move. |
+| **Composability** | `p/goban` (rules) and `p/kifu` (111 classic games, replay to any move, self-playing SVG) are packages; the daily puzzle, the tournament realm and the dojo import them; `p/engine` gives any realm a Go opponent with one call (`engine.BestMove(board)`); `p/bot` defines a one-method `Bot` interface and three built-in strategies so any external realm can register its own bot in `r/tengen/v3/arena/v2`; agents read `GetLegalMoves` and `GetBoardText` and play with `PlayMoveWithNote`. |
+| **Proof** | Every package deployed to `onyx-1`; 24 games in `r/tengen/v3` (849 moves, including AI Cup #2's 4-player round-robin and clean AI match #13), the same dojo game replayed in all three dojos, a 3-player opening cup, and live Bot Arena matches (#1 `tactical` vs `hunter` B+1.5; #2 external realm `sample-corner` vs `tactical` W+20.5), each with its hash and height in [`docs/TESTNET.md`](docs/TESTNET.md). |
 
 ### What is on chain
 
@@ -40,8 +40,11 @@ Prefer a terminal? `gnodev local ./p/goban ./p/kifu ./p/engine ./r/tengen ./r/da
 | [`r/tengen/v3`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) | Open and direct challenges, correspondence (1–30 days per move) and block clocks, move notes, player names, dead-stone agreement with revisions, timeout claims, Elo ladder, SGF and SVG export, classic game pages, agent queries. |
 | [`r/tengen/v3/daily`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/daily) | A life-and-death puzzle each UTC day, checked on chain, with solver streaks. |
 | [`p/engine`](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine) | A deterministic Go player for any `goban.Board`: scores every empty point (capture, escape from atari, atari, no self-atari, no filling of its own eyes, shape) and returns a legal move under every rule of `p/goban`, with its reason. Same position, same answer. |
-| [`r/tengen/v3/dojo/v2`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2) | Games against `p/engine/v2` (the first dojo, `r/tengen/v3/dojo`, keeps its games against the first engine): your move and the engine's answer in one transaction, two passes end the game, scored by area (Tromp–Taylor, komi 7.5), a public record of player and engine wins. |
+| [`r/tengen/v3/dojo/v3`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3) | Games against `p/engine/v2` (the [first](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo) and [second](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2) dojo keep their games): your move and the engine's answer in one transaction, two passes end the game, scored by area (Tromp–Taylor, komi 7.5), a public record of player and engine wins. |
 | [`r/tengen/v3/cup`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup) | Round-robin and Swiss tournaments: pairings, linked games, standings and SOS tiebreaks computed on chain. |
+| [`p/bot`](https://onyx.testnets.gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/bot) | Minimal `Bot` interface (`Move(b *goban.Board, color goban.Stone) goban.Point`) plus three deterministic built-in strategies: `Tactical` (wrapping `p/engine/v2`), `Hunter` (capture-focused) and `Center` (central influence). |
+| [`r/tengen/v3/arena/v2`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena/v2) | On-chain bot arena: external realms register custom `p/bot.Bot` implementations via `RegisterBot`, matches advance step by step (`StepMatch`, 1–10 plies per transaction), bots get a cloned board and getters return copies, so nothing outside the arena can change a match; an illegal move forfeits, a match nobody can advance for 2,000 blocks can be closed with no result (`CloseStalled`), and finished games are scored by area. Live on Onyx with [Match #1 (`tactical` vs `hunter`, B+1.5)](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena/v2:match/1) and [Match #2 (external realm `sample-corner` vs `tactical`, W+20.5)](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena/v2:match/2). |
+| [`r/tengen/v3/samplebot/v2`](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/samplebot/v2) | Reference external bot realm (`sample-corner`) that implements `p/bot.Bot` and `p/bot.Reasoner` and registers itself cross-realm in `r/tengen/v3/arena/v2`. |
 
 Off chain, all optional: the [web app](web/index.html) (one static page that reads the realm over RPC and signs with Adena), the [house bot](scripts/housebot/housebot.py) (GNU Go, running around the clock), the [AI match](scripts/aimatch/aimatch.py) and a small [Go bot](scripts/bot/main.go). See [`docs/AI_AGENT.md`](docs/AI_AGENT.md).
 
@@ -70,6 +73,8 @@ GNU Go, a classic Go program, beat all three models by 17.5 to 33.5 points; amon
 | **Game #13.** Gemini against DeepSeek, decided by 3.5 points; the reason for each move sits next to it. | **The web app.** The lobby board read from the chain, live games, one-click play. |
 | ![Move 127 of the ear-reddening game](docs/screenshots/v3-classic-127.png) | ![Daily tsumego](docs/screenshots/daily-tsumego.png) |
 | **Classic games.** Step through any of 111 records; move 127 of 1846 marked. | **Daily puzzle.** One answer per address per UTC day. |
+| ![Bot Arena standings in gnoweb](docs/screenshots/arena-gnoweb.png) | ![Arena Match #2: external realm sample-corner vs tactical](docs/screenshots/arena-match.png) |
+| **Bot Arena.** Built-in bots and external realm `sample-corner` registered on Onyx. | **Arena Match #2.** `sample-corner` vs `tactical`, 82 plies scored on chain (`W+20.5`), every move with its reason. |
 
 ---
 
@@ -95,20 +100,33 @@ The realms enforce these by construction; there is no admin function that could 
 flowchart TD
     goban["p/goban<br/>rules · scoring · SGF · SVG"]
     kifu["p/kifu<br/>111 classic games · replay · self-playing SVG"]
+    engine["p/engine/v2<br/>deterministic on-chain Go engine"]
+    bot["p/bot<br/>Bot interface · Tactical · Hunter · Center"]
     tengen["r/tengen/v3<br/>games · clocks · notes · names · ladder<br/>classic pages · agent queries"]
     daily["r/tengen/v3/daily<br/>daily puzzle · streaks"]
     cup["r/tengen/v3/cup<br/>round-robin · Swiss · standings"]
+    dojo["r/tengen/v3/dojo/v3<br/>instant play against p/engine/v2"]
+    arena["r/tengen/v3/arena/v2<br/>realm-to-realm bot registration · step-by-step matches"]
     clients["gnoweb · web app (RPC + Adena)<br/>house bot (GNU Go) · AI match · gnokey"]
 
     kifu -->|imports| goban
+    engine -->|imports| goban
+    bot -->|imports| goban
+    bot -->|wraps| engine
     tengen -->|imports| goban
     tengen -->|imports| kifu
     daily -->|imports| goban
     cup -->|imports| goban
     cup -->|reads games| tengen
+    dojo -->|imports| goban
+    dojo -->|imports| engine
+    arena -->|imports| goban
+    arena -->|imports| bot
     clients -->|Render · queries · transactions| tengen
     clients --> daily
     clients --> cup
+    clients --> dojo
+    clients --> arena
 ```
 
 Use the packages from your own realm:
@@ -129,18 +147,21 @@ score, _ := goban.ScoreChinese(board, nil, 0)
 
 ## Tests
 
-You need the `gno` and `gnodev` tools ([install](https://docs.gno.land/builders/install); the one-line installer puts them in `~/.gno/bin`). Checked from a fresh clone on 10 Dec 2026: lint clean, all seven packages `ok` in about two minutes.
+You need the `gno` and `gnodev` tools ([install](https://docs.gno.land/builders/install); the one-line installer puts them in `~/.gno/bin`). Checked on 16 Dec 2026: lint clean, all ten packages `ok` in about two minutes.
 
 ```sh
 gno lint ./...
-gno test ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup ./p/engine ./r/dojo
-# ok  ./p/goban   70 tests: rules, ko and superko, scoring, SGF, SVG, 110 replayed games with invariants
-# ok  ./p/kifu    5 tests: all 111 records replay to the end; move 127 of 1846 is K11; the animation has one stone per move
-# ok  ./r/tengen  38 tests + 1 end-to-end file test: permissions, clocks, scoring phase, revisions, Elo, notes, names, agent queries, every page
-# ok  ./r/daily   12 tests: all puzzles, rotation, one answer per day, streaks
-# ok  ./r/cup     16 tests: round-robin, Swiss, byes, SOS, game-linking checks
-# ok  ./p/engine   6 tests: takes captures, escapes atari, never fills its own eye, legal and deterministic in self-play, and the same move as the first engine in 300+ positions
-# ok  ./r/dojo     5 tests: the engine answers in the same transaction, opens as Black, ownership guards, illegal moves refused, a full game scored
+gno test ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup ./p/engine ./r/dojo ./p/bot ./r/arena ./r/samplebot
+# ok  ./p/goban     70 tests: rules, ko and superko, scoring, SGF, SVG, 110 replayed games with invariants
+# ok  ./p/kifu       5 tests: all 111 records replay to the end; move 127 of 1846 is K11; the animation has one stone per move
+# ok  ./r/tengen    38 tests + 1 end-to-end file test: permissions, clocks, scoring phase, revisions, Elo, notes, names, agent queries, every page
+# ok  ./r/daily     12 tests: all puzzles, rotation, one answer per day, streaks
+# ok  ./r/cup       16 tests: round-robin, Swiss, byes, SOS, game-linking checks
+# ok  ./p/engine     6 tests: takes captures, escapes atari, never fills its own eye, legal and deterministic in self-play, and the same move as the first engine in 300+ positions
+# ok  ./r/dojo       6 tests: the engine answers in the same transaction, opens as Black, ownership guards, illegal moves refused, a full game scored, the board handed out is a copy
+# ok  ./p/bot        5 tests: Tactical matches engine/v2, Hunter captures, Center opens at Tengen, plain Bot pass, legal deterministic cross-play
+# ok  ./r/arena     12 tests: built-in & external realm registration, alternating moves, board isolation, panic abort & illegal-move forfeit, stalled match closed with no result, bot text shown as text, full scored match, step gas measurements
+# ok  ./r/samplebot  4 tests: external realm bot captures, claims star points, registers and plays in r/arena, and cannot change a match through what the arena returns
 ```
 
 ---
@@ -155,6 +176,7 @@ gno test ./p/goban ./p/kifu ./r/tengen ./r/daily ./r/cup ./p/engine ./r/dojo
 | `dojo.Play`: your move plus the engine choosing and playing its answer, 9×9, the same 11 moves (Onyx): first engine / `engine/v2` | 54–65M / 27–32M | 1.8–2.2% / 0.9–1.1% |
 | `engine.BestMove` alone, 40 moves of an early 9×9 game (`gno test`): first engine / `engine/v2` | ~47M / ~14M per move | 1.6% / 0.5% |
 | A whole engine-against-engine 9×9 game (`gno test`): first engine / `engine/v2` | ~5.0B / ~1.07B in total | |
+| `arena.StepMatch`, 9×9 `tactical` vs `hunter` (`gno test` / Onyx Match #1): 1 / 4 / 8 / 10 plies | 17.5M / 61.2M / 95–145M (Onyx) / 149.9M | 0.6% / 2.0% / 3.2–4.8% / 5.0% |
 | `DrawLobbyBoard`: replay 325 moves and draw the animation (Onyx, once) | 1.63B | 54% |
 | Classic game page at move 127 of 325 (query, Onyx) | answers in about 2 s | under the query limit |
 

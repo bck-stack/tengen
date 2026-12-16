@@ -24,7 +24,7 @@ func TestEngineAnswersInSameTransaction(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	id := NewGame(cross(cur), "black")
 	reply := Play(cross(cur), id, "E5")
-	g := GetGame(id)
+	g := mustGame(id)
 	uassert.Equal(t, 2, g.Board.MoveCount())
 	uassert.True(t, g.Board.Turn == goban.Black) // back to the player
 	uassert.True(t, reply != "" && reply != "E5")
@@ -36,7 +36,7 @@ func TestEngineOpensWhenPlayerTakesWhite(cur realm, t *testing.T) {
 	bob := testutils.TestAddress("bob")
 	testing.SetRealm(testing.NewUserRealm(bob))
 	id := NewGame(cross(cur), "white")
-	g := GetGame(id)
+	g := mustGame(id)
 	uassert.Equal(t, 1, g.Board.MoveCount())
 	uassert.True(t, g.Board.Turn == goban.White)
 }
@@ -55,7 +55,7 @@ func TestOneOpenGameAndOwnershipGuards(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "dojo: not your game", func() { Resign(cross(cur), id) })
 	testing.SetRealm(testing.NewUserRealm(alice))
 	Resign(cross(cur), id)
-	g := GetGame(id)
+	g := mustGame(id)
 	uassert.True(t, g.Over)
 	uassert.Equal(t, "W+R", g.Result)
 	uassert.Equal(t, 0, OpenGame(alice))
@@ -69,7 +69,7 @@ func TestIllegalMoveIsRefusedAndStateUnchanged(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	id := NewGame(cross(cur), "black")
 	Play(cross(cur), id, "E5")
-	g := GetGame(id)
+	g := mustGame(id)
 	before := g.Board.MoveCount()
 	uassert.AbortsWithMessage(t, cur, "dojo: goban: intersection is already occupied", func() { Play(cross(cur), id, "E5") })
 	uassert.Equal(t, before, g.Board.MoveCount())
@@ -80,7 +80,7 @@ func TestFullGameEndsScoredAndCounted(cur realm, t *testing.T) {
 	alice := testutils.TestAddress("alice")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	id := NewGame(cross(cur), "black")
-	g := GetGame(id)
+	g := mustGame(id)
 	// The player always plays the engine's own suggestion for Black, then passes when
 	// the engine would; the game must end, be scored and update the record.
 	for i := 0; i < 200 && !g.Over; i++ {
@@ -96,10 +96,28 @@ func TestFullGameEndsScoredAndCounted(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(Render(""), "Players "))
 }
 
-func engineSuggest(g *Game) string {
+func engineSuggest(g *game) string {
 	ch := suggestFor(g.Board)
 	if ch == "" {
 		return "pass"
 	}
 	return ch
+}
+
+func TestBoardHandedOutIsACopy(cur realm, t *testing.T) {
+	reset()
+	alice := testutils.TestAddress("alice")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	id := NewGame(cross(cur), "black")
+	Play(cross(cur), id, "E5")
+
+	b := GetBoard(id)
+	urequire.NoError(t, b.Pass())
+	uassert.Equal(t, 3, b.MoveCount())
+
+	g := GetGame(id)
+	uassert.Equal(t, 2, g.Moves)
+	uassert.Equal(t, "Black", g.Turn)
+	uassert.Equal(t, "Black", g.PlayerColor)
+	uassert.Equal(t, 2, GetBoard(id).MoveCount())
 }

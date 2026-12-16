@@ -333,5 +333,172 @@
     "tail": null,
     "game": 1,
     "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2"
+  },
+  {
+    "func": "NewGame",
+    "args": [
+      "black"
+    ],
+    "ok": true,
+    "gas_used": 6338048,
+    "tx": "yku5xqTVkvnQs9JPzJZ7vdQgkik9Sdt8+HxCfqudE90=",
+    "result": "1",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "E5"
+    ],
+    "ok": true,
+    "gas_used": 26899469,
+    "tx": "aZTHnlyARukT9n2dFiCZxj5iWNRKclXwXD49+3YrZG4=",
+    "result": "D4",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "C3"
+    ],
+    "ok": true,
+    "gas_used": 27489064,
+    "tx": "WUnmCdakc06HcqWRUHWT+qNEpWG6a6bkbYnq4tVGYks=",
+    "result": "E3",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "G7"
+    ],
+    "ok": true,
+    "gas_used": 27908054,
+    "tx": "G/2X4I2HwQJaV+6ZlGVFwZSll7AopvPVXix9Dr4kEu0=",
+    "result": "E7",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "F4"
+    ],
+    "ok": true,
+    "gas_used": 28322203,
+    "tx": "rPMXLSbf0kglx1ZwFrcXhrZf6+bm6j2amlQX+R4AD6Y=",
+    "result": "F6",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "D6"
+    ],
+    "ok": true,
+    "gas_used": 29169226,
+    "tx": "jV42zz4dka8ZszGRXL6QyATVJ/WtxlI5rn/YL/QUvt4=",
+    "result": "D7",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "C5"
+    ],
+    "ok": true,
+    "gas_used": 29754401,
+    "tx": "JtaNkudaXEc18VyMI7xtF8mDZfuVVgGpr6PT4TGFmrs=",
+    "result": "C4",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "G5"
+    ],
+    "ok": true,
+    "gas_used": 29291387,
+    "tx": "bUvwcJHaG3riFUPurE3AfT9jdYeQNpwQwnWhRkTsr74=",
+    "result": "G3",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "C6"
+    ],
+    "ok": true,
+    "gas_used": 31017981,
+    "tx": "r+/W020eBMQkPHwtciFzP02p3liU9UU7+wv+fyaO9dY=",
+    "result": "E6",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "F7"
+    ],
+    "ok": true,
+    "gas_used": 31284480,
+    "tx": "34g0uSyCYfoErMekG9Kl9J2cDh1yMIt2ZncjJsZGRGg=",
+    "result": "G6",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "B4"
+    ],
+    "ok": true,
+    "gas_used": 30666800,
+    "tx": "0ZwRRDw7d6FQY0Wv/kCJz73RECedfXsr345K+rBCJys=",
+    "result": "G4",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
+  },
+  {
+    "func": "Play",
+    "args": [
+      1,
+      "H6"
+    ],
+    "ok": true,
+    "gas_used": 31837315,
+    "tx": "7OE87vj0ZbTK1wF8oQifoZh55jpyVk9LjZJYyfUFaS8=",
+    "result": "F5",
+    "tail": null,
+    "game": 1,
+    "pkg": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
   }
 ]

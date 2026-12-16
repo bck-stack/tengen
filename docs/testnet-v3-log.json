@@ -78,5 +78,76 @@
     "height": 1743391,
     "gas_wanted": 24397149,
     "gas_used_simulated": 20330958
+  },
+  {
+    "package": "gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/bot",
+    "ok": true,
+    "tx_hash": "pu1I2lxWBJt08KV7OPdLgdb5eX2BjSK8qvvXbU/V9QU=",
+    "height": 1874382,
+    "gas_wanted": 24256567,
+    "gas_used_simulated": 20213806
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena",
+    "ok": true,
+    "tx_hash": "Z80K69dbBzz5l12WWpLSuFMlDVAbndwwy+41VbLZBWs=",
+    "height": 1874394,
+    "gas_wanted": 44353663,
+    "gas_used_simulated": 36961386
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena",
+    "ok": true,
+    "tx_hash": "o8Wpwc0F8D8hMUoZdZkr1ceCMQMLCl4EqrKqW4TJ/HY=",
+    "height": 1874521,
+    "gas_wanted": 45009943,
+    "gas_used_simulated": 37508286
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena",
+    "ok": true,
+    "tx_hash": "tcyz6LXRzJRKexShV9DXBTndFvG7px1FyFhqcaigi8c=",
+    "height": 1874609,
+    "gas_wanted": 45063577,
+    "gas_used_simulated": 37552981
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena",
+    "ok": true,
+    "tx_hash": "zV6XB5kmRzzB+Ioku0FihYjL2bPICTk3asF2kll6SbE=",
+    "height": 1874860,
+    "note": "live on Onyx (removed recover() from safeChoose)"
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/samplebot",
+    "ok": true,
+    "tx_hash": "LLPIpst2Nddxxq+QQNbGwyV/6pPAvYwZNuYJSt8vVWg=",
+    "height": 1874875,
+    "gas_wanted": 12695710,
+    "gas_used_simulated": 10579759
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3",
+    "ok": true,
+    "tx_hash": "jUm2sgtE6i18xkSYfy8tR+h7JmGKhO/Z4KpmSkEAfRQ=",
+    "height": 1891223,
+    "gas_wanted": 27196844,
+    "gas_used_simulated": 22664037
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena/v2",
+    "ok": true,
+    "tx_hash": "Swb2ZN+ks7vHu5ysAOjXKIJymaAkHbDu93H4z32oKlw=",
+    "height": 1891224,
+    "gas_wanted": 53093037,
+    "gas_used_simulated": 44244198
+  },
+  {
+    "package": "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/samplebot/v2",
+    "ok": true,
+    "tx_hash": "z+x7As95oi5CTNWmxTgSunsXbZXuTs21sZP1GS3/tjM=",
+    "height": 1891240,
+    "gas_wanted": 13701062,
+    "gas_used_simulated": 11417552
   }
 ]

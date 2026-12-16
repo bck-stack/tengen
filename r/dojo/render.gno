@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2"
+	gRealmPath  = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3"
 	gTengenPath = "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3"
 	gEnginePath = "/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine/v2"
 )
@@ -22,7 +22,7 @@ func Render(path string) string {
 		if err != nil || games.Get(key(id)) == nil {
 			return md.H1("Not found") + md.Link("Back to the dojo", gRealmPath)
 		}
-		return renderGame(GetGame(id))
+		return renderGame(mustGame(id))
 	}
 	return renderHome()
 }
@@ -45,7 +45,7 @@ func renderHome() string {
 	sb.WriteString(md.H2("Recent games"))
 	n := 0
 	games.ReverseIterate("", "", func(_ string, v interface{}) bool {
-		g := v.(*Game)
+		g := v.(*game)
 		status := "in progress"
 		if g.Over {
 			status = g.Result
@@ -58,13 +58,14 @@ func renderHome() string {
 	if n == 0 {
 		sb.WriteString("No games yet.\n")
 	}
-	sb.WriteString("\nThis is the second dojo. It runs `engine/v2`, which picks exactly the same moves as the first engine for about a third of the gas: it finds every group once instead of copying the board for each point it considers. " +
-		"Games against the first engine stay at " + md.Link("the first dojo", "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo") + ".\n")
+	sb.WriteString("\nThis is the third dojo. Like the second it runs `engine/v2`, which picks exactly the same moves as the first engine for about a third of the gas. " +
+		"What changed is who can touch a game: the earlier dojos returned a live board to any realm that asked, and a method call on it could pass in someone's open game; this one returns copies. " +
+		"Earlier games stay at " + md.Link("the first dojo", "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo") + " and " + md.Link("the second", "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2") + ".\n")
 	sb.WriteString("\n" + md.Link("Back to the Tengen lobby", gTengenPath) + "\n")
 	return sb.String()
 }
 
-func renderGame(g *Game) string {
+func renderGame(g *game) string {
 	var sb strings.Builder
 	sb.WriteString(md.H1("Dojo game #" + strconv.Itoa(g.ID)))
 	sb.WriteString(shortAddr(g.Player) + " plays " + strings.ToLower(g.PlayerColor.String()) + " against the chain's engine. ")

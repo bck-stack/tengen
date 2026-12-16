@@ -10,6 +10,7 @@ Usage: python scripts/deploy_v3.py [package ...]   (default: all, in order)
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -17,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GNOKEY = str(Path.home() / ".gno" / "bin" / "gnokey.exe")
-REMOTE = "https://rpc.onyx.testnets.gno.land:443"
+REMOTE = os.environ.get("GNO_REMOTE", "https://rpc.onyx-1.gno.aviaone.com:443")
 CHAIN = "onyx-1"
 OWNER = "g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl"
 KEY = "tengen_deployer"
@@ -31,6 +32,13 @@ PACKAGES = {
     # 10 Dec: the same engine, a third of the gas (one pass over the groups); the dojo that uses it.
     "engine2": (f"gno.land/p/{OWNER}/engine/v2", "p/engine"),
     "dojo2": (f"gno.land/r/{OWNER}/tengen/v3/dojo/v2", "r/dojo"),
+    "bot": (f"gno.land/p/{OWNER}/bot", "p/bot"),
+    "arena": (f"gno.land/r/{OWNER}/tengen/v3/arena", "r/arena"),
+    "samplebot": (f"gno.land/r/{OWNER}/tengen/v3/samplebot", "r/samplebot"),
+    # 16 Dec: getters return values and copies, so no other realm can write to a game or a match.
+    "dojo3": (f"gno.land/r/{OWNER}/tengen/v3/dojo/v3", "r/dojo"),
+    "arena2": (f"gno.land/r/{OWNER}/tengen/v3/arena/v2", "r/arena"),
+    "samplebot2": (f"gno.land/r/{OWNER}/tengen/v3/samplebot/v2", "r/samplebot"),
 }
 LOG_PATH = ROOT / "docs" / "testnet-v3-log.json"
 

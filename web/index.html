@@ -153,6 +153,9 @@
       <nav class="nav">
         <a href="#games">Games</a>
         <a href="#play" class="hide-sm">Board</a>
+        <a id="navDojoLink" href="#" target="_blank" rel="noopener">Dojo</a>
+        <a id="navAiCupLink" href="#" target="_blank" rel="noopener">AI Cup</a>
+        <a id="navArenaLink" href="#" target="_blank" rel="noopener">Bot Arena</a>
         <a id="gnowebLink" class="hide-sm" href="#" target="_blank" rel="noopener">On gno.land</a>
         <button id="connectBtn" class="btn-primary"><span class="hide-sm">Connect </span>Adena</button>
       </nav>
@@ -170,6 +173,7 @@
           <button id="watchAiBtn" class="btn-lg">Watch two AIs play</button>
           <a id="classicsLink" class="btn btn-ghost btn-lg" target="_blank" rel="noopener" href="#">111 classic games</a>
           <a id="aiCupLink" class="btn btn-ghost btn-lg" target="_blank" rel="noopener" href="#">AI Cup standings</a>
+          <a id="arenaLink" class="btn btn-ghost btn-lg" target="_blank" rel="noopener" href="#">Bot Arena</a>
         </div>
         <div class="stats" aria-live="polite">
           <div><b id="statGames">…</b>games on chain</div>
@@ -251,7 +255,7 @@
       <div class="why-grid">
         <div class="panel"><h4>The chain is the referee</h4><p>Illegal moves, ko and superko are refused by the realm itself. Nobody, the deployer included, can change a finished game or a rating.</p></div>
         <div class="panel"><h4>Built for agents</h4><p>An AI plays exactly like a person: <code>GetLegalMoves</code>, <code>GetBoardText</code> and <code>PlayMoveWithNote</code>, so every move can carry its reason. In the <a id="aiCupPanelLink" target="_blank" rel="noopener" href="#">AI Cup</a> Gemini, DeepSeek and GPT-OSS play each other and the GNU Go house bot in a round-robin; the tournament realm keeps the pairings and the standings.</p></div>
-        <div class="panel"><h4>Composable</h4><p><code>p/goban</code> (rules) and <code>p/kifu</code> (111 classic games) are packages; the daily puzzle and the tournament realm import them.</p></div>
+        <div class="panel"><h4>Composable</h4><p><code>p/goban</code> (rules), <code>p/kifu</code> (111 classic games), <code>p/engine/v2</code> and <code>p/bot</code> are packages; the daily puzzle, tournament realm, dojo and Bot Arena import them.</p></div>
       </div>
     </section>
   </main>
@@ -354,9 +358,15 @@
     $("gnowebLink").href = GNOWEB + WEB_PATH;
     $("classicsLink").href = GNOWEB + WEB_PATH + ":classics";
     const AI_CUP = GNOWEB + WEB_PATH + "/cup:cup/2";
+    const DOJO = GNOWEB + "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v3";
+    const ARENA = GNOWEB + WEB_PATH + "/arena/v2";
     $("aiCupLink").href = AI_CUP;
+    $("navAiCupLink").href = AI_CUP;
     $("aiCupPanelLink").href = AI_CUP;
-    $("dojoLink").href = GNOWEB + "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v2";
+    $("dojoLink").href = DOJO;
+    $("navDojoLink").href = DOJO;
+    $("arenaLink").href = ARENA;
+    $("navArenaLink").href = ARENA;
     $("realmLink").href = GNOWEB + WEB_PATH + "$source";
     $("agentsLink").href = GNOWEB + WEB_PATH + ":agents";
     $("earLink").href = GNOWEB + WEB_PATH + ":classic/ear-reddening-1846?move=127";
