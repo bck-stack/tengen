@@ -66,6 +66,16 @@ LEVEL = os.environ.get("GNUGO_LEVEL", "8")
 POLL_SECONDS = float(os.environ.get("POLL_SECONDS", "10"))
 SCAN_BACK = int(os.environ.get("SCAN_BACK", "60"))
 COLS = "ABCDEFGHJKLMNOPQRST"
+# Mainnet: the bot pays real GNOT, so it plays within a budget. Both are 0 (off) on the testnet.
+# Below RESERVE_UGNOT the bot does not go silent in a game: its next move carries FAREWELL as its
+# on-chain note and it resigns. The reserve pays for a few such goodbyes; below
+# ACCEPT_MIN_UGNOT it leaves new challenges open.
+RESERVE_UGNOT = int(os.environ.get("RESERVE_UGNOT", "0"))
+ACCEPT_MIN_UGNOT = int(os.environ.get("ACCEPT_MIN_UGNOT", "0"))
+FAREWELL = os.environ.get(
+    "FAREWELL", "The house bot has used up its GNOT, so it resigns here. The dojo's engine lives on chain and still plays: r/tengen/v3/dojo/v4"
+)
+GAS_WANTED = 120_000_000  # the fee on the testnet: 1 ugnot per 1000 gas
 
 try:  # optional
     import sentry_sdk
@@ -267,12 +277,30 @@ def gnugo(game: dict, commands: list[str]) -> list[str]:
     return [a.lstrip("= ").strip() for a in answers[-(len(commands) + 1):-1]]
 
 
-def send(func: str, args: list, landed=None) -> bool:
+def call_cmd(func: str, args: list, gas: int, simulate_only: bool = False) -> list[str]:
     cmd = [GNOKEY, "maketx", "call", "-pkgpath", REALM, "-func", func]
     for a in args:
         cmd += ["-args", str(a)]
-    cmd += ["-gas-fee", "120000ugnot", "-gas-wanted", "120000000", "-insecure-password-stdin",
-            "-broadcast", "-chainid", CHAIN, "-remote", rpc(), KEY]
+    if simulate_only:
+        cmd += ["-simulate", "only"]
+    return cmd + ["-gas-fee", f"{-(-gas // 1000)}ugnot", "-gas-wanted", str(gas), "-insecure-password-stdin",
+                  "-broadcast", "-chainid", CHAIN, "-remote", rpc(), KEY]
+
+
+def estimated_gas(func: str, args: list) -> int:
+    """The gas a call needs plus 30%, from a simulation; GAS_WANTED when the simulation says nothing.
+
+    A 9x9 move used 22M gas on average and 64M at most over three testnet games, and the whole
+    fee is charged whatever the call uses: a flat 120M costs about five times what a move needs.
+    """
+    out = subprocess.run(call_cmd(func, args, GAS_WANTED, simulate_only=True), input=(PASSWORD + "\n").encode(),
+                         capture_output=True, timeout=180)
+    used = re.search(rb"GAS USED:\s+(\d+)", out.stdout + out.stderr)
+    return min(GAS_WANTED, int(int(used.group(1)) * 1.3)) if used else GAS_WANTED
+
+
+def send(func: str, args: list, landed=None) -> bool:
+    cmd = call_cmd(func, args, estimated_gas(func, args) if RESERVE_UGNOT else GAS_WANTED)
     out = subprocess.run(cmd, input=(PASSWORD + "\n").encode(), capture_output=True, timeout=180)
     text = (out.stdout + out.stderr).decode("utf-8", "replace").replace(PASSWORD, "***") if PASSWORD else ""
     if "OK!" in text:
@@ -316,10 +344,18 @@ def handle(game: dict) -> None:
     status = game["status"]
     if status == "Open":
         if game["creator"] != BOT_ADDR and game["opponent"] in ("", BOT_ADDR):
+            if ACCEPT_MIN_UGNOT and bot_balance_ugnot() < ACCEPT_MIN_UGNOT:
+                log(f"game {game['id']} left open: not enough GNOT for another game")
+                return
             send("AcceptChallenge", [game["id"]], landed=lambda: get_game(game["id"])["status"] != "Open")
         return
     color = my_color(game)
     if color is None:
+        return
+    out_of_budget = RESERVE_UGNOT > 0 and status == "Active" and bot_balance_ugnot() < RESERVE_UGNOT
+    if out_of_budget and FAREWELL[:40] in qeval(f"GetMoveNotes({game['id']})"):
+        # The goodbye is on the board already; only the resignation is missing.
+        send("Resign", [game["id"]], landed=lambda: get_game(game["id"])["status"] != "Active")
         return
     if status == "Active" and game["turn"][:1] == color:
         move = gnugo(game, [f"genmove {color}"])[0].upper()
@@ -328,6 +364,9 @@ def handle(game: dict) -> None:
             send("Resign", [game["id"]], landed=lambda: get_game(game["id"])["status"] != "Active")
         elif move == "PASS":
             send("Pass", [game["id"]], landed=moved)
+        elif out_of_budget:
+            if send("PlayMoveWithNote", [game["id"], move, FAREWELL], landed=moved):
+                send("Resign", [game["id"]], landed=lambda: get_game(game["id"])["status"] != "Active")
         else:
             send("PlayMove", [game["id"], move], landed=moved)
     elif status == "Scoring":

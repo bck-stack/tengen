@@ -1,0 +1,22 @@
+# /etc/systemd/system/tengen-housebot-mainnet.service
+[Unit]
+Description=Tengen house bot (GNU Go) on Gno.land mainnet
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=offerastudio
+WorkingDirectory=/home/offerastudio/tengen-bot-mainnet
+EnvironmentFile=/home/offerastudio/tengen-bot-mainnet/housebot.env
+EnvironmentFile=/home/offerastudio/tengen-bot/secrets.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/offerastudio/tengen-bot/.venv/bin/python /home/offerastudio/tengen-bot-mainnet/housebot.py
+Restart=always
+RestartSec=30
+MemoryMax=200M
+CPUQuota=40%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

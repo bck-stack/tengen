@@ -183,6 +183,7 @@
           <div><b id="statMoves">…</b>moves on chain</div>
           <div><b>3</b>board sizes</div>
         </div>
+        <p id="botFuel" class="hero-cap" aria-live="polite" hidden></p>
       </div>
       <div>
         <div class="hero-board" id="heroBoard">
@@ -273,7 +274,8 @@
 
   <script>
     "use strict";
-    // The same realms run on both networks. The GNU Go house bot and the AI games live on the testnet.
+    // The same realms run on both networks. The AI games live on the testnet. "bot" says the GNU Go house
+    // bot can always play there; on mainnet it depends on its GNOT (see loadBotFuel).
     const NETS = {
       mainnet: { rpc: "https://rpc.gno.land", gnoweb: "https://gno.land", chain: "gnoland-1", label: "Gno.land mainnet", bot: false },
       onyx: { rpc: "https://rpc.onyx.testnets.gno.land", gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1", label: "Gno.land Onyx testnet", bot: true }
@@ -385,12 +387,32 @@
     $(NET_ID === "mainnet" ? "netMain" : "netOnyx").setAttribute("aria-current", "true");
     $("netLine").textContent = `You are reading Tengen on ${NET.label}.`;
     if (!NET.bot) {
-      $("botOption").remove();
+      $("botOption").hidden = $("botOption").disabled = true;
       $("botBtn").textContent = "Play the house bot (testnet)";
       $("botBtn").classList.remove("btn-primary");
       $("dojoLink").classList.add("btn-primary");
       $("dojoLink").parentNode.prepend($("dojoLink"));
       $("depositNote").textContent = " A new game locks about 1 GNOT of storage deposit on mainnet.";
+    }
+
+    // ---- the house bot on mainnet: it pays for its own moves, so the page shows what it has left ----
+    // Measured on chain: a bot move costs about 0.14 GNOT (0.11 storage deposit, the rest gas). The
+    // bot keeps 1.2 GNOT back, to leave a note and resign instead of going silent in a game.
+    const BOT_MOVE = 0.14, BOT_RESERVE = 1.2;
+    let botOn = NET.bot;
+    async function loadBotFuel() {
+      if (NET_ID !== "mainnet") return;
+      try {
+        const m = (await query("bank/balances/" + HOUSE_BOT, "")).match(/(\d+)ugnot/);
+        const moves = Math.max(0, Math.floor(((m ? Number(m[1]) : 0) / 1e6 - BOT_RESERVE) / BOT_MOVE));
+        botOn = moves >= 3;
+        $("botOption").hidden = $("botOption").disabled = !botOn;
+        $("botBtn").textContent = botOn ? "Play the house bot" : "Play the house bot (testnet)";
+        $("botFuel").textContent = botOn
+          ? `House bot (GNU Go): GNOT for about ${moves} more moves. It pays for its own moves; when it runs out it leaves a note and resigns. The chain's own engine never runs out.`
+          : "The house bot (GNU Go) has no GNOT left for mainnet moves. Play the chain itself: that engine lives on chain and never runs out.";
+        $("botFuel").hidden = false;
+      } catch (_) { /* the counter is an extra; query() has reported the failure */ }
     }
 
     // ---- hero: the lobby board, as the realm itself renders it ----
@@ -436,7 +458,7 @@
     async function renderList() {
       const pick = allGames.filter((g) => filter === "live" ? (g.status === "Active" || g.status === "Scoring")
         : filter === "open" ? g.status === "Open" : (g.status === "Finished" && g.result !== "Cancelled"));
-      if (!pick.length) { $("gameList").innerHTML = `<div class="empty">${filter === "open" ? (NET.bot ? "No open challenges. Start one below, or play the house bot." : "No open challenges. Start one below.") : "Nothing here yet."}</div>`; return; }
+      if (!pick.length) { $("gameList").innerHTML = `<div class="empty">${filter === "open" ? (botOn ? "No open challenges. Start one below, or play the house bot." : "No open challenges. Start one below.") : "Nothing here yet."}</div>`; return; }
       const cards = await Promise.all(pick.slice(0, 18).map(async (g) => {
         const [b, w] = await Promise.all([label(g.black || g.creator), label(g.white)]);
         const ai = isAI(b) || isAI(w);
@@ -600,7 +622,7 @@
       if (ok) setTimeout(async () => { const n = parseInt((await qeval("GameCount()")).match(/(\d+)/)[1], 10); openGame(n); }, 2500);
     });
     $("botBtn").addEventListener("click", async () => {
-      if (!NET.bot) { location.href = "?net=onyx#new"; return; }
+      if (!botOn) { location.href = "?net=onyx#new"; return; }
       $("play").scrollIntoView();
       const ok = await send("CreateChallenge", ["9", "75", "auto", HOUSE_BOT, "1440"], "Challenge the house bot");
       if (ok) { hint("Challenge sent. GNU Go accepts within seconds; the board opens by itself.", "ok");
@@ -618,6 +640,7 @@
 
     // ---- start ----
     loadHero();
+    loadBotFuel(); setInterval(loadBotFuel, 60000);
     loadGames().then(() => {
       const m = location.hash.match(/game=(\d+)/);
       const first = m ? parseInt(m[1], 10) : (allGames.find((g) => g.status === "Active") || allGames[0] || {}).id;
