@@ -35,8 +35,10 @@
     header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.08rem; color: var(--text); }
     .brand svg { width: 30px; height: 30px; }
-    .pill { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
-    .pill.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 0 rgba(79,191,122,.6); animation: ping 2s infinite; }
+    .net { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; margin-right: auto; margin-left: 12px; }
+    .net a { font-size: 0.74rem; font-weight: 700; padding: 4px 11px; border-radius: 999px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+    .net a[aria-current="true"] { background: var(--border); color: var(--text); }
+    .net a[aria-current="true"]::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 0 rgba(79,191,122,.6); animation: ping 2s infinite; }
     @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(79,191,122,.6); } 70% { box-shadow: 0 0 0 7px rgba(79,191,122,0); } 100% { box-shadow: 0 0 0 0 rgba(79,191,122,0); } }
     .nav { display: flex; align-items: center; gap: 18px; font-size: 0.92rem; }
     .nav a { color: var(--muted); }
@@ -137,7 +139,7 @@
     }
     @media (max-width: 520px) {
       .nav a { display: none; }
-      .brand .pill { display: none; }
+      .net a { padding: 4px 8px; }
       #connectBtn { padding: 8px 12px; white-space: nowrap; }
       .cta .btn-lg { flex: 1 1 100%; }
     }
@@ -148,8 +150,9 @@
     <div class="wrap">
       <a class="brand" href="#" aria-label="Tengen home">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#e2aa4f"/><path d="M8 16h16M16 8v16" stroke="#5a3d12" stroke-width="1.6"/><circle cx="16" cy="16" r="6.5" fill="#111317"/></svg>
-        Tengen <span class="pill live" title="Reading the Onyx testnet live">Onyx testnet</span>
+        Tengen
       </a>
+      <div class="net" role="group" aria-label="Network"><a id="netMain" href="?net=mainnet">Mainnet</a><a id="netOnyx" href="?net=onyx">Testnet</a></div>
       <nav class="nav">
         <a href="#games">Games</a>
         <a href="#play" class="hide-sm">Board</a>
@@ -238,13 +241,13 @@
 
     <section class="block" id="new">
       <h2 class="sec">Start a game</h2>
-      <p class="sub">Correspondence games give each player days per move; nothing is staked, games are for honour and rating.</p>
+      <p class="sub">Correspondence games give each player days per move; nothing is staked, games are for honour and rating.<span id="depositNote"></span></p>
       <div class="panel">
         <div class="create">
           <div><label>Board</label><div class="seg" id="sizeSeg"><button data-v="9" aria-pressed="true">9×9</button><button data-v="13" aria-pressed="false">13×13</button><button data-v="19" aria-pressed="false">19×19</button></div></div>
           <div><label for="newColor">Your colour</label><select id="newColor"><option value="auto">By lot</option><option value="black">Black</option><option value="white">White</option></select></div>
           <div><label for="newDays">Days per move</label><select id="newDays"><option>1</option><option selected>3</option><option>7</option><option>14</option></select></div>
-          <div><label for="newOpp">Opponent</label><select id="newOpp"><option value="">Anyone</option><option value="bot">House bot (GNU Go)</option><option value="addr">An address…</option></select></div>
+          <div><label for="newOpp">Opponent</label><select id="newOpp"><option value="">Anyone</option><option value="bot" id="botOption">House bot (GNU Go)</option><option value="addr">An address…</option></select></div>
         </div>
         <input id="newAddr" placeholder="g1… opponent address" style="width:100%;margin-top:10px;display:none" />
         <div style="margin-top:12px"><button id="createBtn" class="btn-primary">Create challenge</button></div>
@@ -262,7 +265,7 @@
 
   <footer>
     <div class="wrap">
-      <span>Tengen runs on the Gno.land Onyx testnet. No wagering of any kind.</span>
+      <span><span id="netLine"></span> No wagering of any kind.</span>
       <span><a id="realmLink" target="_blank" rel="noopener" href="#">Realm source</a> · <a id="agentsLink" target="_blank" rel="noopener" href="#">For AI agents</a> · <a id="sgfLink" target="_blank" rel="noopener" href="#">SGF of this game</a></span>
     </div>
   </footer>
@@ -270,8 +273,16 @@
 
   <script>
     "use strict";
-    const RPC = "https://rpc.onyx.testnets.gno.land";
-    const GNOWEB = "https://onyx.testnets.gno.land";
+    // The same realms run on both networks. The GNU Go house bot and the AI games live on the testnet.
+    const NETS = {
+      mainnet: { rpc: "https://rpc.gno.land", gnoweb: "https://gno.land", chain: "gnoland-1", label: "Gno.land mainnet", bot: false },
+      onyx: { rpc: "https://rpc.onyx.testnets.gno.land", gnoweb: "https://onyx.testnets.gno.land", chain: "onyx-1", label: "Gno.land Onyx testnet", bot: true }
+    };
+    const asked = new URLSearchParams(location.search).get("net");
+    const NET_ID = Object.hasOwn(NETS, asked || "") ? asked : "mainnet";
+    const NET = NETS[NET_ID];
+    const RPC = NET.rpc;
+    const GNOWEB = NET.gnoweb;
     const REALM = "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3";
     const WEB_PATH = REALM.replace("gno.land", "");
     const HOUSE_BOT = "g1qr7h33snnsxru9meya8mta3xak856esknajewn";
@@ -357,7 +368,7 @@
     function hint(msg, kind) { const h = $("hint"); h.textContent = msg || ""; h.className = "hint" + (kind ? " " + kind : ""); }
     $("gnowebLink").href = GNOWEB + WEB_PATH;
     $("classicsLink").href = GNOWEB + WEB_PATH + ":classics";
-    const AI_CUP = GNOWEB + WEB_PATH + "/cup:cup/2";
+    const AI_CUP = NETS.onyx.gnoweb + WEB_PATH + "/cup:cup/2"; // played on the testnet
     const DOJO = GNOWEB + "/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4";
     const ARENA = GNOWEB + WEB_PATH + "/arena/v2";
     $("aiCupLink").href = AI_CUP;
@@ -370,6 +381,17 @@
     $("realmLink").href = GNOWEB + WEB_PATH + "$source";
     $("agentsLink").href = GNOWEB + WEB_PATH + ":agents";
     $("earLink").href = GNOWEB + WEB_PATH + ":classic/ear-reddening-1846?move=127";
+
+    $(NET_ID === "mainnet" ? "netMain" : "netOnyx").setAttribute("aria-current", "true");
+    $("netLine").textContent = `You are reading Tengen on ${NET.label}.`;
+    if (!NET.bot) {
+      $("botOption").remove();
+      $("botBtn").textContent = "Play the house bot (testnet)";
+      $("botBtn").classList.remove("btn-primary");
+      $("dojoLink").classList.add("btn-primary");
+      $("dojoLink").parentNode.prepend($("dojoLink"));
+      $("depositNote").textContent = " A new game locks about 1 GNOT of storage deposit on mainnet.";
+    }
 
     // ---- hero: the lobby board, as the realm itself renders it ----
     async function loadHero() {
@@ -414,7 +436,7 @@
     async function renderList() {
       const pick = allGames.filter((g) => filter === "live" ? (g.status === "Active" || g.status === "Scoring")
         : filter === "open" ? g.status === "Open" : (g.status === "Finished" && g.result !== "Cancelled"));
-      if (!pick.length) { $("gameList").innerHTML = `<div class="empty">${filter === "open" ? "No open challenges. Start one below, or play the house bot." : "Nothing here yet."}</div>`; return; }
+      if (!pick.length) { $("gameList").innerHTML = `<div class="empty">${filter === "open" ? (NET.bot ? "No open challenges. Start one below, or play the house bot." : "No open challenges. Start one below.") : "Nothing here yet."}</div>`; return; }
       const cards = await Promise.all(pick.slice(0, 18).map(async (g) => {
         const [b, w] = await Promise.all([label(g.black || g.creator), label(g.white)]);
         const ai = isAI(b) || isAI(w);
@@ -522,6 +544,10 @@
       try {
         await window.adena.AddEstablish("Tengen");
         const acc = await window.adena.GetAccount();
+        if (acc && acc.data && acc.data.chainId && acc.data.chainId !== NET.chain) {
+          const sw = await window.adena.SwitchNetwork(NET.chain);
+          if (!sw || sw.status !== "success") { toast(`Switch Adena to ${NET.label} (${NET.chain}) and connect again.`); return false; }
+        }
         wallet = acc && acc.data ? acc.data.address : "";
         $("connectBtn").textContent = wallet ? (await label(wallet)) : "Connected";
         if (current) openGame(current.id);
@@ -531,7 +557,7 @@
     $("connectBtn").addEventListener("click", connect);
     function cliFor(fn, args) {
       return `gnokey maketx call -pkgpath ${REALM} -func ${fn} ` + args.map((a) => `-args ${JSON.stringify(String(a))}`).join(" ") +
-        ` -gas-fee 100000ugnot -gas-wanted 100000000 -broadcast -chainid onyx-1 -remote ${RPC}:443 YOUR_KEY`;
+        ` -gas-fee 100000ugnot -gas-wanted 100000000 -broadcast -chainid ${NET.chain} -remote ${RPC}:443 YOUR_KEY`;
     }
     async function send(fn, args, what) {
       const cli = $("cli");
@@ -574,6 +600,7 @@
       if (ok) setTimeout(async () => { const n = parseInt((await qeval("GameCount()")).match(/(\d+)/)[1], 10); openGame(n); }, 2500);
     });
     $("botBtn").addEventListener("click", async () => {
+      if (!NET.bot) { location.href = "?net=onyx#new"; return; }
       $("play").scrollIntoView();
       const ok = await send("CreateChallenge", ["9", "75", "auto", HOUSE_BOT, "1440"], "Challenge the house bot");
       if (ok) { hint("Challenge sent. GNU Go accepts within seconds; the board opens by itself.", "ok");
@@ -585,6 +612,7 @@
         const [b, w] = await Promise.all([nameOf(g.black), nameOf(g.white)]);
         if (isAI(b) && isAI(w)) { openGame(g.id); $("play").scrollIntoView(); return; }
       }
+      if (!NET.bot) { location.href = "?net=onyx#game=13"; return; }
       toast("No AI match yet.");
     });
 
