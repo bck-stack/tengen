@@ -13,8 +13,8 @@ A package becomes active after the chain's approval step, one dependency layer a
 | [`r/…/tengen/v3/dojo/v4`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4) | 2352820 | `r/lu+30oxn0JgvHreMGchdBtvNnS0wZanhclAO7hWgU=` | 17 Dec 20:59 |
 | [`r/…/tengen/v3/daily`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/daily) | 2352822 | `M0P75WRc2arC6Rd6+JRRO+6nwfZVya/3oNDTMAbLrqs=` | 17 Dec 19:58 |
 | [`p/…/bot`](https://gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/bot) | 2352826 | `7cyuWZe3RgzpRbv2I018/7pP+Yu8OfVK79gVDhg2vlA=` | 17 Dec 20:58 |
-| [`r/…/tengen/v3/arena/v2`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena/v2) | 2352829 | `1+q/InLdSMCXOnLCW0DxUI7sGZ8FLXQy+KQK7WzOLbw=` | waiting for approval |
-| [`r/…/tengen/v3/cup`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup) | 2352832 | `KJQ0vEyehMko+126a69eciNF6wxzp39Od/Pmnq9oB2E=` | waiting for approval |
+| [`r/…/tengen/v3/arena/v2`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena/v2) | 2352829 | `1+q/InLdSMCXOnLCW0DxUI7sGZ8FLXQy+KQK7WzOLbw=` | 17 Dec 21:58 |
+| [`r/…/tengen/v3/cup`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup) | 2352832 | `KJQ0vEyehMko+126a69eciNF6wxzp39Od/Pmnq9oB2E=` | 17 Dec 21:59 |
 | [`r/…/tengen/v3/samplebot/v2`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/samplebot/v2) | 2352834 | `EniPZvoJBKH7dPLFuKB7/gp9x/W7oI5ox1Ipmij7Ad0=` | waiting for approval |
 
 ## First transactions
