@@ -22,5 +22,6 @@ A package becomes active after the chain's approval step, one dependency layer a
 | What | Block | Gas used | Transaction |
 |---|---|---|---|
 | `DrawLobbyBoard`: the lobby's 325-move replay, built by the rules engine and stored on chain | 2355594 | 1,634,722,446 | `U0Jsdvoh8QBge3u0BhFgUW+RfT9UXL1DEHBt7gTnFJU=` |
+| [Dojo game #1](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4:game/1): GNU Go (level 1) as Black against the on-chain engine, 64 calls, B+73.5 | 2355663 to 2355728 | 27–63M a move | every hash in [dojo-games-mainnet-log.json](dojo-games-mainnet-log.json) |
 
 The GNU Go house bot runs on the testnet only. On mainnet the opponent that is always there is the [dojo](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4): its engine is a package and answers inside your transaction.
