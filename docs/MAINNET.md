@@ -1,0 +1,26 @@
+# Tengen on Gno.land mainnet
+
+Chain `gnoland-1`, deployer `g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl`. The package paths are the same as on the Onyx testnet ([TESTNET.md](TESTNET.md)).
+All ten packages were sent on 17 December 2026 with `scripts/deploy_mainnet.py`; the raw log is [mainnet-log.json](mainnet-log.json).
+A package becomes active after the chain's approval step, one dependency layer at a time.
+
+| Package | Block | Transaction | Active since (UTC) |
+|---|---|---|---|
+| [`p/…/goban`](https://gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/goban) | 2352809 | `rflCE4KFy/bw4dnYheLUsGeF8tAuyXqO99sDrDYfIlM=` | 17 Dec 18:58 |
+| [`p/…/kifu`](https://gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/kifu) | 2352811 | `L+ivxW6nUdlh/xHZiUkCKV4xVZcuj65Z3ocSVIhF5Oc=` | 17 Dec 19:58 |
+| [`r/…/tengen/v3`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) | 2352814 | `JtN68ivua1Of59kaxMZ35m4LgIH4NtATWxAf2TPfX2c=` | 17 Dec 20:59 |
+| [`p/…/engine/v2`](https://gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/engine/v2) | 2352817 | `Lb/CqmYzXAI7UFV8pPDHLZDwiHCQXaMp9zfQDyWo4/U=` | 17 Dec 19:58 |
+| [`r/…/tengen/v3/dojo/v4`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4) | 2352820 | `r/lu+30oxn0JgvHreMGchdBtvNnS0wZanhclAO7hWgU=` | 17 Dec 20:59 |
+| [`r/…/tengen/v3/daily`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/daily) | 2352822 | `M0P75WRc2arC6Rd6+JRRO+6nwfZVya/3oNDTMAbLrqs=` | 17 Dec 19:58 |
+| [`p/…/bot`](https://gno.land/p/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/bot) | 2352826 | `7cyuWZe3RgzpRbv2I018/7pP+Yu8OfVK79gVDhg2vlA=` | 17 Dec 20:58 |
+| [`r/…/tengen/v3/arena/v2`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/arena/v2) | 2352829 | `1+q/InLdSMCXOnLCW0DxUI7sGZ8FLXQy+KQK7WzOLbw=` | waiting for approval |
+| [`r/…/tengen/v3/cup`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/cup) | 2352832 | `KJQ0vEyehMko+126a69eciNF6wxzp39Od/Pmnq9oB2E=` | waiting for approval |
+| [`r/…/tengen/v3/samplebot/v2`](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/samplebot/v2) | 2352834 | `EniPZvoJBKH7dPLFuKB7/gp9x/W7oI5ox1Ipmij7Ad0=` | waiting for approval |
+
+## First transactions
+
+| What | Block | Gas used | Transaction |
+|---|---|---|---|
+| `DrawLobbyBoard`: the lobby's 325-move replay, built by the rules engine and stored on chain | 2355594 | 1,634,722,446 | `U0Jsdvoh8QBge3u0BhFgUW+RfT9UXL1DEHBt7gTnFJU=` |
+
+The GNU Go house bot runs on the testnet only. On mainnet the opponent that is always there is the [dojo](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4): its engine is a package and answers inside your transaction.

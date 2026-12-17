@@ -7,6 +7,7 @@ The player's side is chosen off chain, the answer comes from p/engine/v2 in the 
 Usage: python scripts/dojo_games.py <key-name> <gnugo|random> <black|white> [games] [gnugo level | random seed]
 The key password comes from tengen/.env (GNO_KEY_PASSWORD, or the name in GNO_PW_VAR) and is never printed.
 Log: docs/dojo-games-log.json, one record per game; a game that stopped halfway is picked up from there on the next run.
+Mainnet: GNO_REMOTE=https://rpc.gno.land:443 GNO_CHAIN=gnoland-1 DOJO_LOG=docs/dojo-games-mainnet-log.json
 Run one at a time: gnokey opens its key store exclusively, so two runs side by side get in each other's way.
 """
 
@@ -26,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GNOKEY = os.environ.get("GNOKEY", str(Path.home() / ".gno" / "bin" / ("gnokey.exe" if os.name == "nt" else "gnokey")))
 REMOTE = os.environ.get("GNO_REMOTE", "https://rpc.onyx-1.gno.aviaone.com:443")
+CHAIN = os.environ.get("GNO_CHAIN", "onyx-1")
 PKG = os.environ.get("DOJO_PKG", "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3/dojo/v4")
 LOG = Path(os.environ.get("DOJO_LOG", ROOT / "docs" / "dojo-games-log.json"))
 PW_VAR = os.environ.get("GNO_PW_VAR", "GNO_KEY_PASSWORD")
@@ -92,7 +94,7 @@ def call(key: str, pw: str, func: str, *args: object, gas: int) -> dict:
     for a in args:
         cmd += ["-args", str(a)]
     cmd += ["-gas-fee", f"{gas // 1000 + 1}ugnot", "-gas-wanted", str(gas), "-max-deposit", "20000000ugnot",
-            "-insecure-password-stdin", "-broadcast", "-chainid", "onyx-1", "-remote", REMOTE, key]
+            "-insecure-password-stdin", "-broadcast", "-chainid", CHAIN, "-remote", REMOTE, key]
     out = subprocess.run(cmd, input=(pw + "\n").encode(), capture_output=True, timeout=300)
     text = (out.stdout + out.stderr).decode("utf-8", "replace").replace(pw, "***")
     used = re.search(r"GAS USED:\s+(\d+)", text)

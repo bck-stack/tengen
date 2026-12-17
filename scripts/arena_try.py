@@ -6,6 +6,7 @@ Usage:
 
 The key password is read from tengen/.env (GNO_KEY_PASSWORD) and never printed.
 All transactions are appended to docs/arena-log.json.
+Mainnet: GNO_REMOTE=https://rpc.gno.land:443 GNO_CHAIN=gnoland-1 ARENA_LOG=docs/arena-mainnet-log.json
 """
 
 from __future__ import annotations
@@ -21,12 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GNOKEY = str(Path.home() / ".gno" / "bin" / "gnokey.exe")
 REMOTE = os.environ.get("GNO_REMOTE", "https://rpc.onyx-1.gno.aviaone.com:443")
-CHAIN = "onyx-1"
+CHAIN = os.environ.get("GNO_CHAIN", "onyx-1")
 OWNER = "g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl"
 KEY = os.environ.get("GNO_KEY", "tengen_deployer")
 ARENA_PKG = f"gno.land/r/{OWNER}/tengen/v3/arena/v2"
 SAMPLE_PKG = f"gno.land/r/{OWNER}/tengen/v3/samplebot/v2"
-LOG_PATH = ROOT / "docs" / "arena-log.json"
+LOG_PATH = Path(os.environ.get("ARENA_LOG", ROOT / "docs" / "arena-log.json"))
 
 
 def _load_password() -> str:
