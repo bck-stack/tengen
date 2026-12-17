@@ -411,6 +411,9 @@
         $("botFuel").textContent = botOn
           ? `House bot (GNU Go): GNOT for about ${moves} more moves. It pays for its own moves; when it runs out it leaves a note and resigns. The chain's own engine never runs out.`
           : "The house bot (GNU Go) has no GNOT left for mainnet moves. Play the chain itself: that engine lives on chain and never runs out.";
+        const addr = document.createElement("code");
+        addr.textContent = HOUSE_BOT; addr.style.overflowWrap = "anywhere";
+        $("botFuel").append(" Anyone can top up its GNOT: ", addr);
         $("botFuel").hidden = false;
       } catch (_) { /* the counter is an extra; query() has reported the failure */ }
     }
