@@ -4,7 +4,7 @@
 
 Online Go servers shut down, lose their archives and take their ratings with them. **Tengen** puts the 4,000-year-old board game on Gno.land: every move is a transaction, the realm is the referee, games keep correspondence clocks of days per move, and the board draws itself in `gnoweb`. People, a GNU Go house bot and AI models play by exactly the same rules, and every finished game stays on chain as a standard SGF record.
 
-**Live app:** [tengen-go.vercel.app](https://tengen-go.vercel.app) · **Realm:** [onyx.testnets.gno.land/r/…/tengen/v3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) · Onyx testnet (`onyx-1`)
+**Live app:** [tengen-go.vercel.app](https://tengen-go.vercel.app) · **Demo video (1:46):** [youtu.be/1ABh-mHAlp8](https://youtu.be/1ABh-mHAlp8) · **Realm:** [onyx.testnets.gno.land/r/…/tengen/v3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) · Onyx testnet (`onyx-1`)
 
 ![The Tengen lobby in gnoweb: the 1846 ear-reddening game plays itself on the first screen](docs/screenshots/v3-lobby.png)
 
