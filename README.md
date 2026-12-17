@@ -4,7 +4,7 @@
 
 Online Go servers shut down, lose their archives and take their ratings with them. **Tengen** puts the 4,000-year-old board game on Gno.land: every move is a transaction, the realm is the referee, games keep correspondence clocks of days per move, and the board draws itself in `gnoweb`. People, a GNU Go house bot and AI models play by exactly the same rules, and every finished game stays on chain as a standard SGF record.
 
-**Live app:** [tengen-go.vercel.app](https://tengen-go.vercel.app) · **Mainnet** (`gnoland-1`): [gno.land/r/…/tengen/v3](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) · **Testnet** (`onyx-1`): [onyx.testnets.gno.land/r/…/tengen/v3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3)
+**Live app:** [tengen-go.vercel.app](https://tengen-go.vercel.app) · **Demo video (1:46):** [youtu.be/1ABh-mHAlp8](https://youtu.be/1ABh-mHAlp8) · **Mainnet** (`gnoland-1`): [gno.land/r/…/tengen/v3](https://gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3) · **Testnet** (`onyx-1`): [onyx.testnets.gno.land/r/…/tengen/v3](https://onyx.testnets.gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3)
 
 The same package paths are used on both networks, deployed from the same key. Mainnet is the current version; the testnet holds the game history: the AI matches, the AI Cup, the arena matches and the GNU Go house bot.
 
